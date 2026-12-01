@@ -3,6 +3,7 @@ name: App packages
 on:
   workflow_call:
   workflow_dispatch:
+  pull_request:
   push:
     paths:
       - '.github/workflows/app-packages.yml'
@@ -30,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-packages-${{ github.workflow }}-${{ github.ref }}
+  group: app-packages-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -86,6 +87,8 @@ jobs:
       - name: Check out the application
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # PRs build the same synthetic merge commit as the reusable producer.
+          ref: ${{ github.sha }}
           path: qfli_go
           persist-credentials: false
 
@@ -193,3 +196,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           compression-level: 0
+
+  all-success:
+    name: App packages all-success
+    if: ${{ always() }}
+    needs: [native, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every native and application matrix job to succeed
+        env:
+          NATIVE_RESULT: ${{ needs.native.result }}
+          PACKAGE_RESULT: ${{ needs.package.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'Native dependencies: %s\nApplication packages: %s\n' "$NATIVE_RESULT" "$PACKAGE_RESULT"
+          test "$NATIVE_RESULT" = success
+          test "$PACKAGE_RESULT" = success

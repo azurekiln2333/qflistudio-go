@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}
+  group: quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -41,6 +41,7 @@ jobs:
         id: app
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           path: qfli_go
           fetch-depth: 0
           persist-credentials: false
@@ -176,6 +177,7 @@ jobs:
         id: app
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           path: qfli_go
           persist-credentials: false
 
@@ -406,3 +408,21 @@ jobs:
           path: qfli_go/build/quality-flutter/
           if-no-files-found: warn
           retention-days: 14
+
+  all-success:
+    name: Quality all-success
+    if: ${{ always() }}
+    needs: [policy, flutter]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require policy and Flutter quality checks to succeed
+        env:
+          POLICY_RESULT: ${{ needs.policy.result }}
+          FLUTTER_RESULT: ${{ needs.flutter.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'Hosted helper and policy checks: %s\nFlutter analysis and real Linux native bindings: %s\n' "$POLICY_RESULT" "$FLUTTER_RESULT"
+          test "$POLICY_RESULT" = success
+          test "$FLUTTER_RESULT" = success

@@ -21,6 +21,7 @@ on:
         description: 'SHA-256 required when overriding the OHOS SDK URL'
         type: string
         required: false
+  pull_request:
   push:
     paths:
       - '.github/workflows/native-runtime.yml'
@@ -37,7 +38,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: native-runtime-${{ github.workflow }}-${{ github.ref }}
+  group: native-runtime-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -65,6 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -132,6 +134,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -177,6 +180,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -246,6 +250,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -308,6 +313,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -368,6 +374,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -391,3 +398,26 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+  all-success:
+    name: Native runtime all-success
+    if: ${{ always() }}
+    needs: [source-checks, android, ohos, apple, windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every source check and native target to succeed
+        env:
+          SOURCE_RESULT: ${{ needs.source-checks.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          OHOS_RESULT: ${{ needs.ohos.result }}
+          APPLE_RESULT: ${{ needs.apple.result }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
+          LINUX_RESULT: ${{ needs.linux.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for result in "$SOURCE_RESULT" "$ANDROID_RESULT" "$OHOS_RESULT" "$APPLE_RESULT" "$WINDOWS_RESULT" "$LINUX_RESULT"; do
+            printf 'Required native job group: %s\n' "$result"
+            test "$result" = success
+          done
