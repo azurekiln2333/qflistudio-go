@@ -377,8 +377,7 @@ class _GoModuleToolPageState extends State<GoModuleToolPage> {
   @override
   Widget build(BuildContext context) => ToolScaffold(
     title: 'Go 模块检查',
-    description:
-        '读取所选项目根目录的 go.mod、vendor 清单和项目内本地替换。这里只检查元数据；实际运行仍取决于当前运行时支持。',
+    description: '读取项目的 go.mod、vendor 清单与本地替换元数据。不运行依赖命令。',
     children: [
       _ProjectPicker(
         store: widget.store,
@@ -451,7 +450,7 @@ class _GoJsonStructToolPageState extends State<GoJsonStructToolPage> {
   @override
   Widget build(BuildContext context) => ToolScaffold(
     title: 'JSON 转 Go 结构体',
-    description: '从完整 JSON 对象推断字段和数组元素类型，保留原 JSON 键。结果基于样本推断，请确认可选字段和数值范围。',
+    description: '按输入 JSON 样本推断字段和数组类型。保留原键名。不校验数值范围。',
     children: [
       ToolField(controller: _name, label: 'Go 类型名', onChanged: _changed),
       ToolField(
