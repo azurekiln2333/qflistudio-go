@@ -17,6 +17,12 @@ and artifact names in .github/release-artifacts.json.
 - Pi p4: AGENTS.md, template metadata review and its research report.
 - Pi p5: UI/l10n audit and owned UI corrections; read-only branch/PR review.
 
+After its rule review, Pi p4 owns README work in an isolated worktree at
+E:/MyNewProjects/Temp/qflistudio-go-readme-20261202, on docs/user-readmes-20261202.
+Its Git authority is limited to that branch and its document files. It commits
+and pushes each file separately. Coordinator reviews and integrates the branch
+into the rollout PR, then detaches and recycles the worktree after main passes.
+
 Workers share the checkout, preserve all other edits and notify the coordinator
 at each complete logical change. Git commits/pushes are serialized immediately.
 Code/workflow edits use one rollout branch and PR. Documentation/Trellis updates

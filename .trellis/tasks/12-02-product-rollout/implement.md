@@ -10,6 +10,8 @@ The user approved this scope and implementation on 2026-12-02.
 6. [ ] Create rollout branch before code/workflow edits; open PR after push.
 7. [ ] Implement OHOS APP, release descriptor and PR triggers.
 8. [ ] Complete UI/l10n audit and any corrections.
+8a. [ ] Rewrite three user READMEs in an isolated worktree and preserve developer
+    notes, committing each file separately. Review and integrate the docs branch.
 9. [ ] Independently review full changes and fix findings.
 10. [ ] Track pushes with gh; fix failures through GitHub-hosted Actions.
 11. [ ] Merge only after PR CI succeeds; verify all main workflows.
