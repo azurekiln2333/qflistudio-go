@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/cloud-only-execution.md","reason":"Cloud-only execution and exact-SHA evidence"}
+{"file":".trellis/spec/backend/native-go-runtime.md","reason":"Source-matched runtime and package contracts"}
+{"file":".trellis/spec/frontend/hosted-regression-fixtures.md","reason":"Hosted frontend regression contracts"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Producer/package/release descriptor data flow"}
