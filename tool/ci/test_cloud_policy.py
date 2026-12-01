@@ -46,6 +46,21 @@ class PolicyMatcherTests(unittest.TestCase):
             with self.subTest(example=example):
                 self.assertFalse(cloud_policy._authorizes_local_execution(example))
 
+    def test_accepts_chinese_no_run_prohibition_without_hiding_later_commands(self) -> None:
+        prohibition = "本机不跑构建、测试、分析和依赖安装。"
+        self.assertFalse(cloud_policy._authorizes_local_execution(prohibition))
+        self.assertFalse(cloud_policy._authorizes_local_execution(
+            prohibition + "全部在 GitHub Actions 跑。"
+        ))
+        for location in ("本机", "本地", "开发机"):
+            command = f"请在{location}运行测试"
+            with self.subTest(location=location):
+                self.assertTrue(cloud_policy._authorizes_local_execution(command))
+            for separator in ("。", "；", "，", ", ", "，但", "，但是", "，然而", "，不过"):
+                line = prohibition.rstrip("。") + separator + command + "。"
+                with self.subTest(location=location, separator=separator):
+                    self.assertTrue(cloud_policy._authorizes_local_execution(line))
+
     def test_ignores_non_execution_uses_of_local_and_hosted_command_examples(self) -> None:
         examples = (
             "Build entry points set GOTOOLCHAIN=local: an older SDK reports an error.",
@@ -175,6 +190,22 @@ class TrellisManifestTests(unittest.TestCase):
         second = cloud_policy.validate_repository(self.root)
         self.assertEqual(first, second)
         self.assertEqual(first, sorted(first))
+
+    def test_scanner_accepts_chinese_prohibition_and_flags_mixed_local_command(self) -> None:
+        agents = self.root / "AGENTS.md"
+        prohibition = "本机不跑构建、测试、分析和依赖安装"
+        agents.write_text(
+            prohibition + "。全部在 GitHub Actions 跑。\n", encoding="utf-8"
+        )
+        self.assertEqual(cloud_policy.validate_repository(self.root), [])
+
+        agents.write_text(
+            prohibition + "，但请在本机运行测试。\n", encoding="utf-8"
+        )
+        findings = cloud_policy.validate_repository(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("AGENTS.md:1", findings[0])
+        self.assertIn("local project execution: 请在本机运行测试", findings[0])
 
     def test_scanner_detects_policy_in_active_task_documents(self) -> None:
         task_dir = self.root / ".trellis/tasks/current"

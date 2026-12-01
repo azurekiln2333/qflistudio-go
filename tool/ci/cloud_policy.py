@@ -44,14 +44,15 @@ _NEGATION = re.compile(
     r"may\s+not|not\s+allowed|not\s+permitted|not\s+authorized|not\s+safe|"
     r"not\s+(?:a\s+)?permission|does\s+not\s+authorize|is\s+not\s+a\s+permission|"
     r"prohibit(?:s|ed)?|forbid(?:s|den)?|disallow(?:s|ed)?|avoid)\b|"
-    r"禁止|不得|不允许|不能)",
+    r"禁止|不得|不允许|不能|不跑)",
     re.IGNORECASE,
 )
 _AFFIRMATIVE = re.compile(
     r"(?:\b(?:may|can|must|should|allowed|permitted|authorized|permission|allow|require)\b|"
     r"^(?:please\s+)?(?:run|execute|perform|use|build|test|lint|install|download|"
     r"analy[sz]e|verify|compile|benchmark|emulate|go\s+(?:vet|test|build))\b|"
-    r"^(?:可以|允许|请|在)?(?:本地|本机|开发机).*(?:运行|构建|编译|测试|检查|安装)|"
+    r"^(?:(?:可以|允许|请|必须|应当)\s*)?(?:在\s*)?"
+    r"(?:本地|本机|开发机).*(?:运行|构建|编译|测试|检查|安装)|"
     r"(?:运行|构建|编译|测试|检查|安装).*(?:本地|本机|开发机))",
     re.IGNORECASE,
 )
@@ -144,7 +145,10 @@ def _active_lines(text: str) -> Iterable[_Line]:
 def _segments(line: str) -> Iterable[str]:
     """Split independent sentences/clauses before matching permission language."""
     for segment in re.split(
-        r"(?<=[.!?。！？;；])\s*|[;；]|\b(?:but|however)\b", line, flags=re.IGNORECASE
+        r"(?<=[.!?。！？;；])\s*|[;；]|\b(?:but|however)\b|但是|但|然而|不过|"
+        r"[，,]\s*(?=(?:(?:可以|允许|请|必须|应当)\s*)?(?:在\s*)?"
+        r"(?:本地|本机|开发机))",
+        line, flags=re.IGNORECASE,
     ):
         if segment.strip():
             yield segment.strip()
