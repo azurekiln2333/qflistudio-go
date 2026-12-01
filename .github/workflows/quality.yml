@@ -421,6 +421,7 @@ jobs:
           POLICY_RESULT: ${{ needs.policy.result }}
           FLUTTER_RESULT: ${{ needs.flutter.result }}
         shell: bash
+        working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
           printf 'Hosted helper and policy checks: %s\nFlutter analysis and real Linux native bindings: %s\n' "$POLICY_RESULT" "$FLUTTER_RESULT"
