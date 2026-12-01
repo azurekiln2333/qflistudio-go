@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import struct
 import subprocess
 import sys
@@ -556,10 +557,32 @@ class ApplicationPackageTests(unittest.TestCase):
     def test_workflows_wire_same_run_artifacts_and_immutable_app_outputs(self):
         native = (ci.ROOT / ".github/workflows/native-runtime.yml").read_text(encoding="utf-8")
         app = (ci.ROOT / ".github/workflows/app-packages.yml").read_text(encoding="utf-8")
+        quality = (ci.ROOT / ".github/workflows/quality.yml").read_text(encoding="utf-8")
         for workflow in (native, app):
             self.assertIn("workflow_call:", workflow)
-            self.assertIn("${{ github.workflow }}-${{ github.ref }}", workflow)
         self.assertIn("uses: ./.github/workflows/native-runtime.yml", app)
+        workflows = (("native-runtime", native), ("app-packages", app), ("quality", quality))
+        expected_groups = {}
+        for role, workflow in workflows:
+            self.assertIn("  pull_request:\n", workflow)
+            self.assertIn("ref: ${{ github.sha }}", workflow)
+            group = (role + "-${{ github.workflow }}-${{ github.event_name }}-"
+                     "${{ github.event.pull_request.number || github.ref }}")
+            expected_groups[role] = group
+            self.assertIn("  group: " + group + "\n", workflow)
+        self.assertEqual(len(set(expected_groups.values())), 3)
+        self.assertNotEqual(expected_groups["native-runtime"], expected_groups["app-packages"])
+        quality_gate_match = re.search(r"(?ms)^  all-success:\n(.*?)(?=^  \S|\Z)", quality)
+        self.assertIsNotNone(quality_gate_match, "Quality must have an all-success job")
+        quality_gate = quality_gate_match.group(1)
+        self.assertIn("if: ${{ always() }}", quality_gate)
+        self.assertIn("working-directory: ${{ github.workspace }}\n", quality_gate)
+        self.assertIn("needs: [policy, flutter]", quality_gate)
+        self.assertIn("POLICY_RESULT: ${{ needs.policy.result }}", quality_gate)
+        self.assertIn("FLUTTER_RESULT: ${{ needs.flutter.result }}", quality_gate)
+        self.assertIn("test \"$POLICY_RESULT\" = success", quality_gate)
+        self.assertIn("test \"$FLUTTER_RESULT\" = success", quality_gate)
+
         self.assertIn("needs: native", app)
         self.assertIn("name: native-${{ matrix.platform }}-${{ github.sha }}", app)
         self.assertIn("app_build.py consume-native", app)
@@ -571,6 +594,36 @@ class ApplicationPackageTests(unittest.TestCase):
         self.assertIn("path: ${{ runner.temp }}/go-*", native)
         self.assertGreaterEqual(native.count("set -o pipefail"), 4)
         self.assertIn('collect_native.py stage --platform "$TARGET"', native)
+
+    def test_release_descriptor_matches_the_exact_flat_mobile_upload_contract(self):
+        descriptor = json.loads((ci.ROOT / ".github/release-artifacts.json").read_text(encoding="utf-8"))
+        self.assertEqual(descriptor, {
+            "schema": 1,
+            "branch": "main",
+            "android": {
+                "workflow": "app-packages.yml",
+                "artifact": "qfli-go-android-*",
+                "files": ["*.apk"],
+                "applicationId": "com.azurekiln.qfli.goshift",
+            },
+            "ohos": {
+                "workflow": "app-packages.yml",
+                "artifact": "qfli-go-ohos-*",
+                "bundleName": "com.azurekiln.qfli.go",
+                "hap": ["*.hap"],
+                "app": ["*.app"],
+            },
+        })
+        # These root globs are consumed by central signing. Upload packages/,
+        # not the surrounding evidence tree, and never publish failed packages.
+        workflow = (ci.ROOT / ".github/workflows/app-packages.yml").read_text(encoding="utf-8")
+        upload = workflow.split("      - name: Upload successful mobile release packages\n", 1)[1]
+        upload = upload.split("\n  all-success:", 1)[0]
+        self.assertIn("if: ${{ success() && (matrix.platform == 'android' || matrix.platform == 'ohos') }}", upload)
+        self.assertIn("name: qfli-go-${{ matrix.platform }}-${{ github.sha }}", upload)
+        self.assertIn("path: qfli_go/build/app-artifacts/app-${{ matrix.platform }}-${{ matrix.arch }}/packages/\n",
+                      upload)
+        self.assertIn("if-no-files-found: error", upload)
 
     def test_elf_exports_are_read_for_both_classes(self):
         for abi, wide in (("arm64-v8a", True), ("x86_64", True), ("armeabi-v7a", False)):
