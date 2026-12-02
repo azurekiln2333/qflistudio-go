@@ -1,7 +1,7 @@
 # QFLIGoShift
 English | [简体中文](docs/README.zh-CN.md) | [繁體中文](docs/README.zh-TW.md)
 
-QFLIGoShift is an offline Go learning and editing app for people who study Go and work with Go projects.
+QFLIGoShift is a Go learning and editing app for people who study Go and work with Go projects. Tutorials and editing tools work offline.
 
 ## Screenshot
 
