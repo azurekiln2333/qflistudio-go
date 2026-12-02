@@ -16,13 +16,13 @@
   "base_branch": "main",
   "worktree_path": "E:/MyNewProjects/Temp/qflistudio-go-cross-app-toolchains-20261202",
   "commit": null,
-  "pr_url": null,
+  "pr_url": "https://github.com/azurekiln2333/qflistudio-go/pull/2",
   "subtasks": [],
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "Go rollout gates accepted at 7d26a514: Quality 46827437653, Native 46828013447 (9/9), App 46827905731 (17/17). Independent planning reviewed without blocking findings. Runtime and package work may proceed; Android parser conformance awaits amended freeze receipt, and Core receiver wiring awaits its green implementation SHA.",
+  "notes": "Go rollout accepted at 7d26a514: Quality 46827437653, Native 46828013447 (9/9), App 46827905731 (17/17). Independent planning reviewed. Next amendment a22773e is acknowledged and authorizes Android parser/runtime/package work. Core receiver and Next UID gate implementation pins await green receipts. PR #2 tracks implementation; no final extension publication before the exact candidate/gate/promotion flow passes.",
   "meta": {
-    "contractSha": "8be1e97651bd7a3ebd64e1ef2018bd5328b8ee5c"
+    "contractSha": "a22773e89f6a04bfcb3006342c10da84fd1217cb"
   }
 }

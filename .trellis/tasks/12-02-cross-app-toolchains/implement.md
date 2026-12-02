@@ -1,6 +1,6 @@
 # Go implementation and evidence
 
-The frozen [Next implementation sequence](https://github.com/azurekiln2333/qflistudio-next/blob/8be1e97651bd7a3ebd64e1ef2018bd5328b8ee5c/.trellis/tasks/12-02-cross-app-toolchains/implement.md) governs integration. This task starts from Go rollout commit `7d26a5145b5261623e43a18e0bd348014f7d2529`.
+The frozen [Next implementation sequence, revision 1 amendment 1](https://github.com/azurekiln2333/qflistudio-next/blob/a22773e89f6a04bfcb3006342c10da84fd1217cb/.trellis/tasks/12-02-cross-app-toolchains/implement.md) governs integration. This task starts from Go rollout commit `7d26a5145b5261623e43a18e0bd348014f7d2529`.
 
 | Work | Owner and acceptance |
 | --- | --- |
@@ -14,10 +14,13 @@ The frozen [Next implementation sequence](https://github.com/azurekiln2333/qflis
 ## Inputs and decisions
 
 - The rollout pre-research is in [the archived Go task](../archive/2026-12/12-02-product-rollout/research/cross-app-toolchains-preresearch.md).
-- The Next coordinator confirmed the Android session ID width and failure before a trusted session and lease. The design records both decisions. Wire the parser once the owner publishes the amended commit.
+- The immutable amendment `a22773e89f6a04bfcb3006342c10da84fd1217cb` authorizes parser work with exact session ID, stdin and correlation rules. The design records the adopted Android, OHOS and release changes.
+- Use `android/toolchain/` for the pure module. Build an attempt-bound candidate, pass the pinned Next gate, and promote its original bytes through the closed release records and direct workflow outputs. No final selector is uploaded before that gate.
 - Record Core's green implementation SHA before receiver wiring. Record Next's build identity for end-to-end proof. A freeze SHA identifies the protocol document.
 - If a required integration test fails, keep the affected profile unavailable and fix the failing boundary on the PR. Rollback uses a reviewed revert of the Go adapter and its pinned dependency.
 
 ## Evidence
 
 Record receipts here as each gate completes. At task creation, the Go extension, OHOS negotiation and cross-app device gates are pending.
+
+At `70d36886f513c51e66014f1fe515558f7ca08ce8`, PR #2 passed Quality `46857481782`, Native runtime `46857481798`, and App packages `46857481824`; push Quality `46857469987` also passed. These checks cover the existing application plus the inactive canonical capability source. They do not exercise the new uncommitted Android module, driver, receiver or Next UID integration.

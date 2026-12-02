@@ -2,7 +2,7 @@
 
 A user selects a Go entry file in Next and runs it with the Go app's Yaegi runtime. Android runs the installed Go extension in a child process under Next's UID. On OpenHarmony, Next requests an authenticated foreground run from the Go app and receives the final result.
 
-The upstream contract is [Next design revision 1](https://github.com/azurekiln2333/qflistudio-next/blob/8be1e97651bd7a3ebd64e1ef2018bd5328b8ee5c/.trellis/tasks/12-02-cross-app-toolchains/design.md). The Go coordinator acknowledged this revision to the Next owner. Shared Core implementation and device acceptance have separate receipts.
+The upstream contract is [Next design revision 1 amendment 1](https://github.com/azurekiln2333/qflistudio-next/blob/a22773e89f6a04bfcb3006342c10da84fd1217cb/.trellis/tasks/12-02-cross-app-toolchains/design.md). The Go coordinator acknowledged this exact revision to the Next owner. Shared Core implementation and device acceptance have separate receipts. The adopted candidate/gate/promotion records govern Android publication.
 
 ## Scope
 
