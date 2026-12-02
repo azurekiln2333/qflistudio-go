@@ -20,13 +20,17 @@ func useProjectEnvironment(interpreter *interp.Interpreter, project, initialDire
 	if err != nil {
 		return err
 	}
+	return useProjectEnvironmentWithTemp(interpreter, initialDirectory, filepath.Join(root, ".qfli", "tmp"))
+}
+
+func useProjectEnvironmentWithTemp(interpreter *interp.Interpreter, initialDirectory, temporaryDirectory string) error {
 	cwd, err := filepath.Abs(initialDirectory)
 	if err != nil {
 		return err
 	}
 	environment := &goProjectEnvironment{
 		cwd:       cwd,
-		temporary: filepath.Join(root, ".qfli", "tmp"),
+		temporary: temporaryDirectory,
 	}
 	return interpreter.Use(interp.Exports{
 		"os/os": {

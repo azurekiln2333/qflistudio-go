@@ -7,6 +7,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -121,7 +122,11 @@ func (facts fileFacts) isRunnableEntry() bool {
 // errors so an unfinished competing program can still be identified. The
 // selected entry must always surface its parse error before using these facts.
 func parseFileFacts(path string) (fileFacts, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+	return parseFileFactsSource(path, nil)
+}
+
+func parseFileFactsSource(path string, source interface{}) (fileFacts, error) {
+	file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.SkipObjectResolution)
 	facts := fileFacts{}
 	if file == nil {
 		return facts, err
@@ -148,7 +153,11 @@ func parseFileFacts(path string) (fileFacts, error) {
 // competing main, which is still another program. Unidentified files and helpers
 // stay in the normal interpreter view for build filtering and diagnostics.
 func competingMainFiles(dir, entryName string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
+	return competingMainFilesFromFS(os.DirFS(dir), ".", dir, entryName)
+}
+
+func competingMainFilesFromFS(source fs.FS, directory, physicalDirectory, entryName string) ([]string, error) {
+	entries, err := fs.ReadDir(source, directory)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +173,12 @@ func competingMainFiles(dir, entryName string) ([]string, error) {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		facts, _ := parseFileFacts(filepath.Join(dir, name))
+		data, err := fs.ReadFile(source, path.Join(directory, name))
+		if err != nil {
+			// Retain unreadable helpers so package loading reports the error.
+			continue
+		}
+		facts, _ := parseFileFactsSource(filepath.Join(physicalDirectory, name), data)
 		if facts.isRunnableEntry() {
 			competing = append(competing, name)
 		}
@@ -178,6 +192,25 @@ func runGo(projectPath, entryFile string) (result runResult) {
 }
 
 func runGoWithContext(ctx context.Context, projectPath, entryFile string) (result runResult) {
+	return runGoWithOptions(ctx, projectPath, entryFile, nil)
+}
+
+// Only the cross-app adapter supplies options. Ordinary app, testing and debug
+// callers retain their existing entry-directory environment and buffered ABI.
+type goExecutionOptions struct {
+	stdin              io.Reader
+	stdout             io.Writer
+	stderr             io.Writer
+	args               []string
+	environment        []string
+	workingDirectory   string
+	temporaryDirectory string
+	source             fs.FS
+	configure          func(*interp.Interpreter) error
+	exitCode           func() (int, bool)
+}
+
+func runGoWithOptions(ctx context.Context, projectPath, entryFile string, options *goExecutionOptions) (result runResult) {
 	project, err := filepath.Abs(projectPath)
 	if err != nil {
 		return runResult{Stderr: err.Error(), ExitCode: 127}
@@ -195,12 +228,23 @@ func runGoWithContext(ctx context.Context, projectPath, entryFile string) (resul
 	}
 
 	entryDirectory := filepath.Dir(entry)
-	entryFacts, err := parseFileFacts(entry)
+	var source fs.FS = os.DirFS(project)
+	if options != nil {
+		source = options.source
+	}
+	entrySource, err := fs.ReadFile(source, filepath.ToSlash(relative))
+	if err != nil {
+		return runResult{Stderr: err.Error(), ExitCode: 1}
+	}
+	entryFacts, err := parseFileFactsSource(entry, entrySource)
 	if err != nil {
 		// A malformed selected source is a real diagnostic, not a missing entry.
 		return runResult{Stderr: err.Error(), ExitCode: 1}
 	}
 	if strings.HasSuffix(filepath.Base(entry), "_test.go") {
+		if options != nil {
+			return runResult{Stderr: "cross-app run requires a main entry, not a test entry", ExitCode: 1}
+		}
 		return runGoTestsWithContext(ctx, project, entry)
 	}
 	if !entryFacts.isRunnableEntry() {
@@ -217,47 +261,72 @@ func runGoWithContext(ctx context.Context, projectPath, entryFile string) (resul
 	packagePath = filepath.ToSlash(packagePath)
 
 	var stdout, stderr outputBuffer
+	var output, diagnostics io.Writer = &stdout, &stderr
+	if options != nil {
+		output, diagnostics = options.stdout, options.stderr
+	}
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			fmt.Fprintln(&stderr, recovered)
+			fmt.Fprintln(diagnostics, recovered)
 			result.ExitCode = 1
 		}
-		result.Stdout = stdout.String()
-		result.Stderr = stderr.String()
+		if options == nil {
+			result.Stdout = stdout.String()
+			result.Stderr = stderr.String()
+		}
 	}()
 
 	excluded := make(map[string]bool)
-	competing, err := competingMainFiles(entryDirectory, filepath.Base(entry))
+	competing, err := competingMainFilesFromFS(source, packagePath, entryDirectory, filepath.Base(entry))
 	if err != nil {
-		fmt.Fprintln(&stderr, err)
+		fmt.Fprintln(diagnostics, err)
 		return runResult{ExitCode: 1}
 	}
 	for _, name := range competing {
 		excluded[name] = true
 	}
 
-	interpreter := interp.New(interp.Options{
+	interpreterOptions := interp.Options{
 		GoPath: ".",
 		SourcecodeFilesystem: projectSourceFS{
-			root:     os.DirFS(project),
+			root:     source,
 			entryDir: packagePath,
 			excluded: excluded,
 		},
-		Stdout: &stdout,
-		Stderr: &stderr,
+		Stdout: output,
+		Stderr: diagnostics,
 		Args:   []string{entry},
-	})
+	}
+	if options != nil {
+		interpreterOptions.Stdin = options.stdin
+		interpreterOptions.Args = append([]string{entry}, options.args...)
+		interpreterOptions.Env = options.environment
+	}
+	interpreter := interp.New(interpreterOptions)
 	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		fmt.Fprintln(&stderr, err)
+		fmt.Fprintln(diagnostics, err)
 		return runResult{ExitCode: 1}
 	}
-	if err := useProjectEnvironment(interpreter, project, entryDirectory); err != nil {
-		fmt.Fprintln(&stderr, err)
+	if options == nil {
+		err = useProjectEnvironment(interpreter, project, entryDirectory)
+	} else {
+		err = useProjectEnvironmentWithTemp(interpreter, options.workingDirectory, options.temporaryDirectory)
+		if err == nil {
+			err = options.configure(interpreter)
+		}
+	}
+	if err != nil {
+		fmt.Fprintln(diagnostics, err)
 		return runResult{ExitCode: 1}
 	}
 	importPath := path.Join("qfli-project", packagePath)
-	if _, err := interpreter.EvalPathWithContext(ctx, importPath); err != nil {
-		fmt.Fprintln(&stderr, err)
+	_, err = interpreter.EvalPathWithContext(ctx, importPath)
+	exitCode, exited := 0, false
+	if options != nil {
+		exitCode, exited = options.exitCode()
+	}
+	if err != nil && !exited {
+		fmt.Fprintln(diagnostics, err)
 		return runResult{ExitCode: 1}
 	}
 
@@ -265,13 +334,16 @@ func runGoWithContext(ctx context.Context, projectPath, entryFile string) (resul
 	// Resolve main in the already evaluated package to detect an entry excluded
 	// by Yaegi's own filename/build rules. Importing the cached package and
 	// taking the function reference do not invoke main a second time.
+	// Check this even after a typed exit: a retained helper's init can call
+	// os.Exit(0) when the selected main file was excluded. importSrc registers
+	// the package before its own initializers run, so this lookup stays cached.
 	if _, err := interpreter.Eval(fmt.Sprintf("import qfliRunEntry %q", importPath)); err != nil {
-		fmt.Fprintln(&stderr, err)
+		fmt.Fprintln(diagnostics, err)
 		return runResult{ExitCode: 1}
 	}
 	if _, err := interpreter.Eval("qfliRunEntry.main"); err != nil {
-		fmt.Fprintf(&stderr, "selected entry %s is excluded from the Go package by its filename or build constraints: %v\n", filepath.Base(entry), err)
+		fmt.Fprintf(diagnostics, "selected entry %s is excluded from the Go package by its filename or build constraints: %v\n", filepath.Base(entry), err)
 		return runResult{ExitCode: 1}
 	}
-	return runResult{}
+	return runResult{ExitCode: exitCode}
 }
