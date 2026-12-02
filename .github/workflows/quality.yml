@@ -73,54 +73,15 @@ jobs:
           set -euo pipefail
           python tool/ci/cloud_policy.py check 2>&1 | tee "$EVIDENCE/cloud-policy.log"
 
-      - name: Lint only changed Chinese documentation
+      - name: Lint authored Chinese documentation and verify approved rules
         id: chinese
         if: ${{ !cancelled() && steps.python.outcome == 'success' && steps.evidence.outcome == 'success' }}
         env:
           DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          python - <<'PY' 2>&1 | tee "$EVIDENCE/chinese-lint.log"
-          import json
-          import os
-          from pathlib import Path
-          import re
-          import subprocess
-          import sys
-
-          evidence = Path(os.environ['EVIDENCE']) / 'changed-chinese-docs.json'
-          record = {'status': 'failure', 'files': [], 'reason': 'selection did not complete'}
-          try:
-              base = os.environ.get('DIFF_BASE', '')
-              if not base or not base.strip('0'):
-                  parent = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD^'],
-                                          capture_output=True, text=True)
-                  base = (parent.stdout.strip() if parent.returncode == 0 else
-                          subprocess.check_output(['git', 'hash-object', '-t', 'tree', '--stdin'],
-                                                  input=b'').decode().strip())
-              changed = subprocess.check_output([
-                  'git', 'diff', '--name-only', '--diff-filter=ACMR', '-z', base, 'HEAD'
-              ]).decode('utf-8').split('\0')
-              documents = []
-              for name in changed:
-                  path = Path(name)
-                  if (path.suffix.lower() in {'.md', '.mdx', '.rst', '.txt', '.adoc'}
-                          and path.is_file()
-                          and re.search(r'[\u3400-\u4dbf\u4e00-\u9fff]', path.read_text(encoding='utf-8'))):
-                      documents.append(name)
-              record = {'baseSha': base, 'files': sorted(documents), 'status': 'skipped',
-                        'reason': 'no changed Chinese documentation'}
-              if documents:
-                  result = subprocess.run([sys.executable, 'scripts/ste-lint-zh.py', *sorted(documents)],
-                                          check=False)
-                  record.update(status='success' if result.returncode == 0 else 'failure',
-                                reason='changed Chinese documentation only', exitCode=result.returncode)
-                  if result.returncode:
-                      raise SystemExit(result.returncode)
-              print(json.dumps(record, ensure_ascii=False, indent=2))
-          finally:
-              evidence.write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-          PY
+          python tool/ci/lint_chinese_docs.py \
+            --evidence "$EVIDENCE/changed-chinese-docs.json" 2>&1 | tee "$EVIDENCE/chinese-lint.log"
 
       - name: Record policy outcomes including failures and skips
         if: ${{ always() && steps.evidence.outcome == 'success' }}
@@ -141,14 +102,14 @@ jobs:
               'runURL': f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
               'checks': {name: {'outcome': value['outcome'], 'conclusion': value['conclusion']}
                          for name, value in steps.items()},
-              'scope': 'active instructions/task references; Chinese lint only on changed Chinese docs',
+              'scope': 'full active instructions/task references; authored Chinese lint on changed docs and maintained Chinese READMEs; verified fixed AGENTS quotation',
           }
           Path(os.environ['EVIDENCE'], 'outcomes.json').write_text(json.dumps(record, indent=2) + '\n')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
               stream.write('## Policy evidence\n\nSource: `' + record['sourceSha'] + '`\n\n')
               for name, value in record['checks'].items():
                   stream.write(f"- {name}: {value['outcome']}\n")
-              stream.write('\nHelper test log retains unittest skips; changed-chinese-docs.json records empty-scope skips.\n')
+              stream.write('\nHelper test log retains unittest skips; changed-chinese-docs.json records selected prose, English classification, absent READMEs and verified quotation digest.\n')
           PY
 
       - name: Retain hosted policy evidence
