@@ -27,6 +27,7 @@ on:
       - '.github/workflows/native-runtime.yml'
       - '.gitattributes'
       - 'native/go_runtime/**'
+      - 'native/toolchain/**'
       - 'tool/build*go*.ps1'
       - 'tool/build*go*.sh'
       - 'tool/ci/**'
@@ -106,6 +107,46 @@ jobs:
         run: |
           set -o pipefail
           go test -json -race -mod=vendor -timeout=20m -run '^TestDebug' ./... | tee "$RUNNER_TEMP/go-debug-race.jsonl"
+      - name: Run Linux cgo toolchain race coverage
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        working-directory: native/go_runtime
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          set -euo pipefail
+          go test -json -race -mod=vendor -timeout=5m -count=1 \
+            -run '^(TestToolchain|TestStandaloneRetainsEntryDirectoryAndProjectTemporaryDirectory)' \
+            ./... 2>&1 | tee "$RUNNER_TEMP/go-toolchain-race.jsonl"
+      - name: Compile and test toolchain event framing
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/toolchain-source-checks"
+          c++ --version 2>&1 | tee "$RUNNER_TEMP/go-toolchain-events.log"
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic \
+            native/toolchain/event_stream.cpp native/toolchain/event_stream_test.cpp \
+            -o "$RUNNER_TEMP/toolchain-source-checks/event-stream-test" \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-events.log"
+          "$RUNNER_TEMP/toolchain-source-checks/event-stream-test" \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-events.log"
+      - name: Test toolchain event framing with sanitizers
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/toolchain-source-checks"
+          c++ -std=c++17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer \
+            native/toolchain/event_stream.cpp native/toolchain/event_stream_test.cpp \
+            -o "$RUNNER_TEMP/toolchain-source-checks/event-stream-sanitizers" \
+            2>&1 | tee "$RUNNER_TEMP/go-toolchain-event-sanitizers.log"
+          "$RUNNER_TEMP/toolchain-source-checks/event-stream-sanitizers" \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-event-sanitizers.log"
       - name: Check artifact validation regressions
         if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s tool/ci -p 'test_*.py'
