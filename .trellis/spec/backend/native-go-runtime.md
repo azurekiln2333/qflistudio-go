@@ -431,7 +431,8 @@ Bad: collecting the checked-in Android SO files after a failed compiler step.
 Run actionlint, PowerShell parser checks, Bash syntax checks, and the artifact
 collector's rejection tests. The remote source job runs vendor-mode Go test/vet.
 Observe an actual Actions run before claiming cross-platform build success.
-Download artifacts and validate the listed hashes and expected inventory.
+Download artifacts only within GitHub-hosted jobs and validate the listed
+hashes and expected inventory there.
 A native-only CI change does not require a new Flutter UI test run.
 
 ### 7. Wrong vs Correct
@@ -440,8 +441,10 @@ Wrong: report a green YAML check as a successful Apple build or device test.
 Correct: report each remote job and its actual artifacts; device execution is a
 separate gate. Cloud builds do not remove local files. Existing Apple build
 phases still compile from source and do not automatically consume downloads.
-The first hosted source test run exposed existing debugger failures. Build jobs
-now run after source checks even when those checks fail, while the source job
-and overall workflow remain failed. Every artifact records
-`sourceChecksConclusion` and `sourceChecksRunURL`; a failed/unknown status is
-shown as compilation-only evidence. Never hide failures with continue-on-error.
+Native build jobs require `needs.source-checks.result == 'success'`. Failed,
+cancelled or skipped source checks prevent downstream native builds. The
+always-run `all-success` job requires success from source checks and every
+native target group, so dependency skips cannot produce a successful workflow.
+Every artifact records `sourceChecksConclusion` and `sourceChecksRunURL`.
+Historical failed/unknown source-check evidence remains compilation-only
+evidence. Never hide failures with continue-on-error.

@@ -38,6 +38,12 @@ supersedes the earlier deletion rule. No product decision remains open.
    worktrees before git worktree move into E:/MyNewProjects/Temp/ARecyclerBin.
    Only report worktrees outside E:/MyNewProjects/Temp; do not move them.
 10. Use GitHub-hosted validation exclusively and record final SHA/run/job outcomes.
+11. Apply the additionally approved master-plan section 5. Rewrite README.md in
+    English, docs/README.zh-CN.md in Simplified Chinese and docs/README.zh-TW.md
+    in Taiwan Traditional Chinese. Use the UI title QFLIGoShift, identical facts
+    and sections, 40-100 lines each, and user-focused content. Preserve developer
+    material in docs/development.md and update old README links. Use the supplied
+    ste-zh skill in Chinese-flow mode. Commit each README file separately.
 
 ## Acceptance
 
@@ -47,6 +53,8 @@ supersedes the earlier deletion rule. No product decision remains open.
 - The central release descriptor matches uploaded artifact metadata.
 - All current PR jobs pass before merge; all final-main workflows pass.
 - Branch/PR inventory, archive tags and recycling paths are documented.
+- Three user README files and developer notes preserve existing information,
+  use correct relative links, and have hosted Chinese lint evidence.
 - No local project validation, SDK/dependency setup or artifact download occurs.
 
 ## Exclusions

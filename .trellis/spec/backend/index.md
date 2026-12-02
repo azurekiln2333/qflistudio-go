@@ -23,6 +23,7 @@ This directory contains guidelines for backend development. Fill in each file wi
 | [Go Entry Selection](./go-entry-selection.md) | Explicit entries, compiler overlays, native source filtering and diagnostics | Written |
 | [Go Curriculum Tooling](./go-curriculum-tooling.md) | Topic source contract, assemble/verify/dedup/patch gates, Go-slice integration and rollback | Written |
 | [Native Go Runtime](./native-go-runtime.md) | Mobile FFI, vendored interpreter fixes, packaging gates | Written |
+| [Mobile Release Contract](./mobile-release-contract.md) | HAP/APP collection, flat signing inputs, PR identity and documentation gates | Written |
 
 ---
 

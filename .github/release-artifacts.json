@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "branch": "main",
+  "android": {
+    "workflow": "app-packages.yml",
+    "artifact": "qfli-go-android-*",
+    "files": ["*.apk"],
+    "applicationId": "com.azurekiln.qfli.goshift"
+  },
+  "ohos": {
+    "workflow": "app-packages.yml",
+    "artifact": "qfli-go-ohos-*",
+    "bundleName": "com.azurekiln.qfli.go",
+    "hap": ["*.hap"],
+    "app": ["*.app"]
+  }
+}
