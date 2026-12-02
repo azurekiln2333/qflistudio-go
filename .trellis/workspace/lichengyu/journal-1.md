@@ -314,3 +314,40 @@ source tests still fail on the known debugger defect.
 - Fix the debugger source tests before claiming embedded debugging works.
 - Install a package on a real device; no device run has happened yet.
 
+
+
+## Session 9: Complete Go product rollout
+<!-- trellis-session: v=2 fp=eba89537471a9514 -->
+
+**Date**: 2026-12-02
+**Task**: Complete Go product rollout
+**Branch**: `feat/product-rollout-20261202`
+
+### Summary
+
+Publish the Go mobile signing inputs, user guides and cloud checks. PR 1 merged with 32 successful checks. Retire the merged branches and recycle the detached README worktree.
+
+### Main Changes
+
+- Record the three README commits and the Android and OHOS artifact IDs and digests in the archived rollout plan.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `44a1d9679533dc93bf98f0599b2e293ad9cea1b4` | docs(trellis): record reviewed fixes and hosted helper success |
+| `4dbaa5f62589cbb4125bd606cf372a7f4b08c384` | feat(release): publish Go mobile packages and user guides |
+| `ea564544f55c558c388cbcdb85e6d90659b07ceb` | docs(claude): forbid Claude Code from spawning subagents |
+
+### Testing
+
+- [OK] Main merge 4dbaa5f62589cbb4125bd606cf372a7f4b08c384 passed Quality 46810425370, Native runtime 46810425385 and App packages 46810425560. The respective all-success jobs were 143229997743, 143232204193 and 143258754826.
+- [OK] The separate Claude rules commit ea564544f55c558c388cbcdb85e6d90659b07ceb passed Quality run 46820232581.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- Await the explicit cross-app toolchain contract freeze before implementing the Go integration.

@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 8
-- **Last Active**: 2026-11-25
+- **Total Sessions**: 9
+- **Last Active**: 2026-12-02
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~330 | Active |
+| `journal-1.md` | ~353 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 9 | 2026-12-02 | Complete Go product rollout | `44a1d9679533dc93bf98f0599b2e293ad9cea1b4`, `4dbaa5f62589cbb4125bd606cf372a7f4b08c384`, `ea564544f55c558c388cbcdb85e6d90659b07ceb` | `feat/product-rollout-20261202` |
 | 8 | 2026-11-25 | Application package CI for six platforms | `ca8b5a4`, `f279134` | `ci/app-packages` |
 | 7 | 2026-11-17 | GitHub native builds and GPL alignment | `0cb91fd`, `b324c92`, `3fabba8`, `9f815ba` | `feat/go-offline-ide` |
 | 6 | 2026-10-15 | Safe Android handoff to Dart and isolated Go test build | `e367769` | `fix/go-release-integrity` |
