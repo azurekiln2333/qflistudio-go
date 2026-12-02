@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/native-go-runtime.md","reason":"Reuse Yaegi and retain the standalone mobile C ABI"}
+{"file":".trellis/spec/backend/go-entry-selection.md","reason":"Preserve selected entry, project helpers and cwd semantics"}
+{"file":".trellis/spec/backend/mobile-release-contract.md","reason":"Extend the existing source-matched app and signing outputs"}
+{"file":".trellis/spec/backend/cloud-only-execution.md","reason":"Run project validation on hosted runners"}
