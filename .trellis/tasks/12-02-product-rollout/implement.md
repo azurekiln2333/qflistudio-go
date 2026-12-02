@@ -12,7 +12,7 @@ The user approved this scope and implementation on 2026-12-02.
 8. [x] Complete UI/l10n audit and any corrections.
 8a. [x] Rewrite three user READMEs in an isolated worktree and preserve developer
     notes, committing each file separately. Review and integrate the docs branch.
-9. [ ] Independently review full changes and fix findings.
+9. [x] Independently review full changes and fix findings; see [review report](research/review.md).
 10. [ ] Track pushes with gh; fix failures through GitHub-hosted Actions.
 11. [ ] Merge only after PR CI succeeds; verify all main workflows.
 12. [ ] Archive/delete obsolete branches and settle every open PR.
@@ -42,11 +42,15 @@ remains untracked. These paths are outside this task's commit batches.
 
 APP implementation `a19e380` requires complete independent and nested HAP
 inspection, outer pack.info identity and atomic two-file publication. A reviewer
-found a negative-test fixture missing its initial applicationPackage field;
-that isolated test repair is pending. Actual OHOS assembly and all final-main
-checks remain pending. Superseded CI runs are historical, not passing evidence.
+found a negative-test fixture missing its initial applicationPackage field.
+Fix `17efb0cfa52ed41d48ed0cc9c7957c728fba9af6` initializes that field.
+At that source SHA, Quality push run `46793423396`, `Hosted helper and policy
+checks` job `143162288530`, passed (120 tests, 1 skip). Full PR validation,
+actual OHOS assembly and all final-main checks remain pending. Superseded CI
+runs are historical, not passing evidence.
 
-The user approved a subsequent cross-app-toolchains task. Pi p4 is researching
-the existing Android Go runtime and OHOS integration. Implementation follows
+The user approved a subsequent cross-app-toolchains task. Pi p4 completed
+the [Go runtime and OHOS pre-research](research/cross-app-toolchains-preresearch.md).
+Implementation follows
 this rollout and requires the next coordinator's explicit contract-freeze
 notification. Research does not authorize pre-freeze source changes.
