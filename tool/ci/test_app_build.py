@@ -981,6 +981,7 @@ class ApplicationPackageTests(unittest.TestCase):
                 root = Path(directory)
                 args = self.arguments(root, "ohos", "arm64-v8a")
                 manifest = native_manifest(root, "ohos")
+                manifest.update(packages=[], applicationPackage=False)
                 hap = root / "build/ohos/hap/entry-default-unsigned.hap"
                 write_mobile_package(hap, "libs/", "arm64-v8a")
                 app = root / "ohos/build/outputs/default/unsigned.app"
