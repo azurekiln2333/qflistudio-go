@@ -1,0 +1,185 @@
+# Development
+
+本文档收录从用户 README 移出的开发资料。
+原始英文、简体和繁体文档保留在[历史原文](#历史原文)中。
+
+## 云端规则
+
+构建、测试、分析、中文 lint 和依赖安装只在 GitHub 托管运行器运行。
+SDK 下载、代码生成和应用包检查也只在托管运行器运行。
+本机只读写源码和查看 Git、GitHub 元数据。
+产物留在 GitHub，不下载到本机。
+
+- [仓库规则](../AGENTS.md)
+- [云端操作与证据合同](../.trellis/spec/backend/cloud-only-execution.md)
+
+## 项目与开发前提
+
+QFLIGoShift 使用 Flutter，Dart 包名是 `qfli_go`。
+Dart SDK 版本范围是 `>=3.11.5 <4.0.0`。
+共享内核包名是 `qfli_studio_core`。
+仓库通过本地路径依赖同级的 `qflistudio-core`。
+共享编辑器位于 `../qflistudio-core/vendor/re_editor`。
+
+当前目录布局：
+
+```text
+checkout-parent/
+  qflistudio-core/
+  qflistudio-go/
+```
+
+历史 README 使用 `qfli_studio_core/` 和 `qfli_go/` 作为目录名。
+历史路径 `../qfli_studio_core/vendor/re_editor` 对应上面的共享编辑器。
+历史命令的应用目录 `qfli_go` 现为 `qflistudio-go`。
+
+托管运行器按目标平台准备下列工具：
+
+- Flutter SDK。
+- 桌面 Go 程序所需的官方 Go SDK。
+- Android 原生库所需的 Android NDK。
+- OpenHarmony 所需的 OHOS SDK 和 OHOS 版 Flutter SDK。
+- OpenHarmony 原生库所需的固定版本 OHOS Go 移植版。
+- Apple 目标所需的 macOS、Xcode 和 Go SDK。
+
+旧文档提示，取得 Flutter 依赖可能需要联网。
+离线开发前需备齐依赖和工具链。
+这两项前提不改变云端规则。
+
+## 开发命令索引
+
+下列命令来自旧 README，只供托管运行器使用。
+它们不是本次改写的验证结果。
+
+取得 Flutter 依赖：
+
+```powershell
+flutter pub get
+```
+
+启动应用：
+
+```powershell
+flutter run
+```
+
+其余命令已有完整合同，本文不重复：
+
+| 开发工作 | 命令与前提 |
+| --- | --- |
+| Dart 分析、测试和原生集成 | [原生运行合同的检查项](../.trellis/spec/backend/native-go-runtime.md#required-checks) |
+| 测试用 Go SDK 路径 | [原生运行合同](../.trellis/spec/backend/native-go-runtime.md#required-checks)，使用 `QFLI_GO_TEST_EXECUTABLE` |
+| 课程 assemble、verify、dedup | [课程工具合同](../.trellis/spec/backend/go-curriculum-tooling.md) |
+| OHOS Go 主机工具链 | [OHOS 工具链说明](../native/go_runtime/README.md#openharmony-toolchain) |
+| Android 与 OHOS 的五个原生库 | [原生库构建合同](../.trellis/spec/backend/native-go-runtime.md#signatures) |
+| iOS 原生库构建阶段 | [Apple 集成合同](../.trellis/spec/backend/native-go-runtime.md#platform-selection-and-apple-integration) |
+
+原生库构建覆盖三个 Android ABI 和两个 OpenHarmony ABI。
+iOS 的 Xcode 阶段调用 `tool/build_ios_go_runtime.sh`。
+原生源码修复要求重建应用包使用的原生库。
+这些构建细节以[原生运行合同](../.trellis/spec/backend/native-go-runtime.md)为准。
+
+旧 README 还保留下列 OHOS 调试包命令。
+托管运行器须使用 OHOS 版 Flutter SDK。
+
+```powershell
+flutter build hap --debug --no-pub
+```
+
+## 原生库、应用包与签名
+
+- [原生库远程构建指南](../native/go_runtime/CI.md)说明 `Native runtime` 工作流及产物。
+- [应用包构建指南](app-packages-ci.md)说明 `App packages` 工作流及产物。
+- [原生运行合同](../.trellis/spec/backend/native-go-runtime.md)说明平台映射、ABI 和重建要求。
+
+`Native runtime` 产出原生库，不产出应用包。
+`App packages` 的六个平台是 Android、iOS、OHOS、Linux、Windows 和 macOS。
+旧 README 的产物名称是 `app-<平台>-<架构>`。
+当前触发方式、产物布局和保留时间见上面的构建指南。
+工作区规则要求产物始终留在 GitHub。
+旧 README 中的下载步骤不适用于本工作区。
+
+旧英文 README 补充了各平台的签名状态：
+
+> None of these packages carries a release signature.
+> The Android APKs use the debug key, and the iOS IPA and OHOS HAP are unsigned.
+> The macOS app is ad hoc signed and not notarized, and the Windows executable is unsigned.
+
+这些句子记录旧文档的状态。
+当前签名状态见[应用包构建指南](app-packages-ci.md#签名状态)。
+正式签名由私有仓库 `qflistudio-release` 统一处理。
+本仓库不保存正式签名密钥。
+
+## 运行后端与离线范围
+
+平台映射由 `lib/go_platform.dart` 定义。
+桌面端调用官方 Go SDK，移动端使用内置解释器。
+后端标识和能力边界见[原生运行合同](../.trellis/spec/backend/native-go-runtime.md#platform-selection-and-apple-integration)。
+桌面 SDK 的运行、构建、测试、格式化和模块行为也见该合同。
+移动端解释器不提供完整 Go SDK 的能力。
+
+终端支持范围见[终端合同](../.trellis/spec/frontend/editor-terminal-run.md#go-terminal-delegate-2026-10-15)。
+旧 README 曾把移动端终端范围写为仅支持 `go run`。
+当前合同另含受限的测试支持。
+
+应用的课程和项目功能面向离线使用。
+内置课程不要求下载 Go 依赖包。
+应用不提供通用网络沙箱。
+自定义 Go 程序可能访问网络或主机文件。
+文件访问边界见[原生运行合同](../.trellis/spec/backend/native-go-runtime.md#scenario-offline-ide-and-embedded-package-execution-2026-10-23)。
+
+## 课程与历史验证状态
+
+旧 README 记载 120 个 Go 主题。
+每个主题有一篇教程和一个示例，共享内核提供课程界面。
+旧文档还记载开发工作区有 160 个草稿主题。
+这些草稿未进入当时的正式课程。
+
+- [课程工具](../tool/go_curriculum/README.md)
+- [学习路线](../tool/go_curriculum/GUIDE.md)
+- [课程内容格式](../tool/go_curriculum/schema.md)
+- [主机探测说明](../tool/go_curriculum/mobile_check/README.md)
+- [课程内容与集成合同](../.trellis/spec/backend/go-curriculum-tooling.md)
+- [教程和示例导入合同](../.trellis/spec/frontend/content-code-import.md)
+
+旧 README 将以下项目列为未发布改动：
+
+- 语法诊断与编辑器波浪线。
+- 格式化、导入、符号和本地模块工具。
+- JSON 转 Go 结构体工具。
+- 断点、单步、调用栈和变量查看。
+- 命名工作区与多根项目恢复。
+
+旧文档对这些改动保留“可能存在问题”的判断。
+旧文档未把源码存在视为安装包已包含功能的证据。
+该历史判断不改变主分支当前的功能注册。
+
+旧文档记录了主机检查的历史结果。
+原始示例的 OHOS 全量检查当时仍未完成。
+当时的原生改动未通过完整检查，界面改动也未验证。
+各平台的历史结果见[平台证据](../native/go_runtime/README.md#platform-evidence)。
+该表保留 Android 与 OHOS 的 x86_64 记录、ARM 范围和 Apple 状态。
+该表也保留 Windows、Linux 的后端结果和界面范围。
+
+主机检查、应用包构建与设备运行属于不同验证范围。
+当前证据须对应实际源码和应用包。
+源码 SHA、工作流、run、job 和未验证范围按[云端合同](../.trellis/spec/backend/cloud-only-execution.md)记录。
+本文不新增构建、测试或设备通过声明。
+
+## 历史原文
+
+以下链接固定到改写前的提交 `29829f0d0596c8791484b202e32f0885fe8ff927`。
+三份原文保留各自语言、旧路径、开发命令和历史判断。
+本节与上面的合同索引共同保留旧 README 的开发资料。
+
+- [简体中文原文](https://github.com/azurekiln2333/qflistudio-go/blob/29829f0d0596c8791484b202e32f0885fe8ff927/README.md)
+- [繁體中文原文](https://github.com/azurekiln2333/qflistudio-go/blob/29829f0d0596c8791484b202e32f0885fe8ff927/README.zh-TW.md)
+- [English original](https://github.com/azurekiln2333/qflistudio-go/blob/29829f0d0596c8791484b202e32f0885fe8ff927/README.en.md)
+
+## 第三方声明与许可证
+
+- [Go 标准库声明](../assets/licenses/go.txt)
+- [Yaegi 声明](../assets/licenses/yaegi.txt)
+- [GNU General Public License v3.0](../LICENSE)
+
+单独声明许可证的内容沿用原许可证。
