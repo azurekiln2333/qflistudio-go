@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -94,7 +95,8 @@ def make_pe(*, exports=(), imports=(), machine=0x8664) -> bytes:
     return bytes(data)
 
 
-def write_mobile_package(path: Path, prefix: str, abi: str, *, runtime=None) -> bytes:
+def write_mobile_package(path: Path, prefix: str, abi: str, *, runtime=None,
+                         bundle_name=ci.OHOS_BUNDLE_NAME, module_type="entry", assets=None) -> bytes:
     wide = abi != "armeabi-v7a"
     if runtime is None:
         runtime = make_elf(ci.MACHINES[abi], wide=wide, symbols=EXPORTS)
@@ -103,8 +105,36 @@ def write_mobile_package(path: Path, prefix: str, abi: str, *, runtime=None) -> 
         for library in ("libflutter.so", "libapp.so"):
             archive.writestr(f"{prefix}{abi}/{library}", make_elf(ci.MACHINES[abi], wide=wide))
         archive.writestr(f"{prefix}{abi}/{ci.RUNTIME_LIBRARY}", runtime)
-        archive.writestr("AndroidManifest.xml" if prefix == "lib/" else "module.json", b"manifest")
+        if prefix == "lib/":
+            archive.writestr("AndroidManifest.xml", b"manifest")
+        else:
+            archive.writestr("module.json", json.dumps({"app": {"bundleName": bundle_name},
+                                                       "module": {"name": "entry", "type": module_type}}))
+        for name, data in (assets or {}).items():
+            archive.writestr("resources/rawfile/flutter_assets/" + name, data)
     return runtime
+
+
+def write_ohos_app(path: Path, hap: Path, *, entries=("entry-default-unsigned.hap",),
+                   pack_info=False, outer_pack_info=None, include_outer_pack_info=True,
+                   duplicate_outer_pack_info=False) -> None:
+    data = hap.read_bytes()
+    if pack_info:
+        stream = BytesIO(data)
+        with zipfile.ZipFile(stream, "a") as archive:
+            archive.writestr("pack.info", json.dumps({"summary": {"app": {"bundleName": ci.OHOS_BUNDLE_NAME}}}))
+        data = stream.getvalue()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as archive:
+        if include_outer_pack_info:
+            value = (outer_pack_info if outer_pack_info is not None else
+                     {"summary": {"app": {"bundleName": ci.OHOS_BUNDLE_NAME}}})
+            pack_info_data = value if isinstance(value, bytes) else json.dumps(value)
+            archive.writestr("pack.info", pack_info_data)
+            if duplicate_outer_pack_info:
+                archive.writestr("pack.info", pack_info_data)
+        for name in entries:
+            archive.writestr(name, data)
 
 
 def write_windows_bundle(root: Path, *, imports=("KERNEL32.dll",), shipped=()) -> Path:
@@ -841,18 +871,218 @@ class ApplicationPackageTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "apksigner is unavailable"):
                     ci.android_build_tool("apksigner")
 
-    def test_ohos_job_stages_an_unsigned_hap(self):
+    def test_ohos_job_stages_hap_and_app_with_identical_or_repacked_entry(self):
+        for pack_info in (False, True):
+            with self.subTest(pack_info=pack_info), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                args = self.arguments(root, "ohos", "arm64-v8a")
+                manifest = native_manifest(root, "ohos")
+                asset = root / "assets/example.json"
+                asset.parent.mkdir()
+                asset.write_bytes(b'{"example":"current source"}\n')
+                (root / "pubspec.yaml").write_text("flutter:\n  assets:\n    - assets/example.json\n", encoding="utf-8")
+                # Flutter and Hvigor both expose the standalone module output.
+                hap = root / ("ohos/entry/build/default/outputs/default/entry-default-unsigned.hap" if pack_info
+                              else "build/ohos/hap/entry-default-unsigned.hap")
+                write_mobile_package(hap, "libs/", "arm64-v8a", assets={"assets/example.json": asset.read_bytes()})
+                app = root / "ohos/build/outputs/default/qfli-unsigned.app"
+                write_ohos_app(app, hap, pack_info=pack_info)
+                with patch.object(ci, "ROOT", root):
+                    ci.collect(args, manifest)
+                self.assertEqual([package["path"] for package in manifest["packages"]],
+                                 ["packages/qfligoshift-ohos-arm64-v8a-unsigned.hap",
+                                  "packages/qfligoshift-ohos-arm64-v8a-unsigned.app"])
+                self.assertEqual(sorted(path.name for path in (args.output / "packages").iterdir()),
+                                 ["qfligoshift-ohos-arm64-v8a-unsigned.app",
+                                  "qfligoshift-ohos-arm64-v8a-unsigned.hap"])
+                for receipt, source in zip(manifest["packages"], (hap, app)):
+                    staged = args.output / receipt["path"]
+                    self.assertEqual(staged.read_bytes(), source.read_bytes())
+                    self.assertEqual(receipt["sha256"], ci.digest(source))
+                    self.assertEqual(receipt["bytes"], source.stat().st_size)
+                inventories = json.loads((args.output / "reports/package-inspection.json").read_text())
+                standalone, application = inventories
+                self.assertEqual(standalone["bundleName"], ci.OHOS_BUNDLE_NAME)
+                nested = application["entryHap"]
+                self.assertEqual(nested["byteIdenticalToStandalone"], not pack_info)
+                self.assertEqual(nested["standaloneSha256"], ci.digest(hap))
+                self.assertEqual(application["bundleName"], ci.OHOS_BUNDLE_NAME)
+                self.assertEqual(application["packInfo"]["bundleName"], ci.OHOS_BUNDLE_NAME)
+                self.assertEqual(application["packInfo"]["path"], "pack.info")
+                self.assertEqual(nested["inspection"]["moduleType"], "entry")
+                self.assertEqual(nested["inspection"]["assets"], standalone["assets"])
+                self.assertTrue(nested["inspection"]["assets"][0]["sourceMatches"])
+                self.assertEqual(nested["inspection"]["libraries"], standalone["libraries"])
+                self.assertTrue(manifest["applicationPackage"])
+                self.assertEqual(manifest["verification"], "release_compiled_and_package_inspected")
+
+    def test_ohos_collection_requires_unsigned_hap_and_one_app(self):
+        for case in ("missing-hap", "missing-app", "multiple-apps", "empty-app"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                args = self.arguments(root, "ohos", "arm64-v8a")
+                manifest = native_manifest(root, "ohos")
+                manifest.update(packages=[], applicationPackage=False)
+                hap = root / "build/ohos/hap/entry-default-unsigned.hap"
+                error = "did not produce an unsigned HAP"
+                if case != "missing-hap":
+                    write_mobile_package(hap, "libs/", "arm64-v8a")
+                    error = "Expected one unsigned OHOS APP"
+                if case == "multiple-apps":
+                    for name in ("first", "second"):
+                        write_ohos_app(root / f"ohos/build/outputs/default/{name}.app", hap)
+                elif case == "empty-app":
+                    app = root / "ohos/build/outputs/default/empty.app"
+                    app.parent.mkdir(parents=True)
+                    app.touch()
+                    error = "Missing or empty application file"
+                with patch.object(ci, "ROOT", root), patch.object(ci, "inspect_assets", return_value=[]):
+                    with self.assertRaisesRegex(RuntimeError, error):
+                        ci.collect(args, manifest)
+                self.assertFalse((args.output / "packages").exists())
+                self.assertEqual(manifest["packages"], [])
+                self.assertFalse(manifest["applicationPackage"])
+
+    def test_ohos_app_requires_one_embedded_entry_hap(self):
+        for entries in ((), ("entry.hap", "other.hap")):
+            with self.subTest(entries=entries), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                args = self.arguments(root, "ohos", "arm64-v8a")
+                manifest = native_manifest(root, "ohos")
+                hap = root / "build/ohos/hap/entry-default-unsigned.hap"
+                write_mobile_package(hap, "libs/", "arm64-v8a")
+                write_ohos_app(root / "ohos/build/outputs/default/unsigned.app", hap, entries=entries)
+                with patch.object(ci, "ROOT", root), patch.object(ci, "inspect_assets", return_value=[]):
+                    with self.assertRaisesRegex(RuntimeError, "Expected one embedded entry HAP"):
+                        ci.collect(args, manifest)
+                self.assertFalse((args.output / "packages").exists())
+
+    def test_ohos_app_requires_valid_outer_pack_info_bundle_identity(self):
+        cases = (
+            ("missing", None, False, "Expected one root pack.info"),
+            ("duplicate", None, True, "Expected one root pack.info"),
+            ("malformed-json", b"{not json", True, "Malformed APP pack.info JSON"),
+            ("invalid-encoding", b"\xff", True, "Malformed APP pack.info JSON"),
+            ("null-root", b"null", True, "Malformed APP pack.info identity"),
+            ("list-root", [], True, "Malformed APP pack.info identity"),
+            ("list-summary", {"summary": []}, True, "Malformed APP pack.info identity"),
+            ("list-app", {"summary": {"app": []}}, True, "Malformed APP pack.info identity"),
+            ("numeric-bundle", {"summary": {"app": {"bundleName": 123}}}, True,
+             "Malformed APP pack.info identity"),
+            ("missing-summary", {"app": {"bundleName": ci.OHOS_BUNDLE_NAME}}, True,
+             "Malformed APP pack.info identity"),
+            ("missing-app", {"summary": {}}, True, "Malformed APP pack.info identity"),
+            ("missing-bundle", {"summary": {"app": {}}}, True, "Malformed APP pack.info identity"),
+            ("wrong-bundle", {"summary": {"app": {"bundleName": "other.bundle"}}}, True,
+             "Unexpected APP pack.info bundleName"),
+        )
+        for case, pack_info, include, error in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                args = self.arguments(root, "ohos", "arm64-v8a")
+                manifest = native_manifest(root, "ohos")
+                hap = root / "build/ohos/hap/entry-default-unsigned.hap"
+                write_mobile_package(hap, "libs/", "arm64-v8a")
+                app = root / "ohos/build/outputs/default/unsigned.app"
+                write_ohos_app(app, hap, outer_pack_info=pack_info, include_outer_pack_info=include,
+                               duplicate_outer_pack_info=case == "duplicate")
+                with patch.object(ci, "ROOT", root), patch.object(ci, "inspect_assets", return_value=[]):
+                    with self.assertRaisesRegex(RuntimeError, error):
+                        ci.collect(args, manifest)
+                self.assertFalse((args.output / "packages").exists())
+                self.assertFalse(manifest["applicationPackage"])
+
+    def test_ohos_app_rejects_nested_identity_native_and_asset_mismatches(self):
+        cases = {"bundle": "Unexpected OHOS bundleName", "module": "Expected the OHOS entry module",
+                 "abi": "Unexpected package ABIs", "machine": "Wrong ELF machine",
+                 "exports": "Missing Go runtime exports", "runtime": "Packaged runtime differs",
+                 "asset": "Packaged asset differs from source", "missing-asset": "Expected one packaged asset"}
+        for case, error in cases.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                args = self.arguments(root, "ohos", "arm64-v8a")
+                manifest = native_manifest(root, "ohos")
+                manifest.update(packages=[], applicationPackage=False)
+                asset = root / "assets/example.json"
+                asset.parent.mkdir()
+                asset.write_bytes(b'{"source":"current"}\n')
+                (root / "pubspec.yaml").write_text("flutter:\n  assets:\n    - assets/example.json\n", encoding="utf-8")
+                assets = {"assets/example.json": asset.read_bytes()}
+                hap = root / "build/ohos/hap/entry-default-unsigned.hap"
+                runtime = write_mobile_package(hap, "libs/", "arm64-v8a", assets=assets)
+                nested = root / "nested.hap"
+                options = {"assets": assets}
+                abi = "arm64-v8a"
+                if case == "bundle":
+                    options["bundle_name"] = "example.wrong.bundle"
+                elif case == "module":
+                    options["module_type"] = "feature"
+                elif case == "abi":
+                    abi = "x86_64"
+                elif case == "machine":
+                    options["runtime"] = make_elf(62, symbols=EXPORTS)
+                elif case == "exports":
+                    options["runtime"] = make_elf(183, symbols=EXPORTS[:-1], imported=EXPORTS[-1:])
+                elif case == "runtime":
+                    changed = bytearray(runtime)
+                    changed[8] ^= 1
+                    options["runtime"] = bytes(changed)
+                elif case == "asset":
+                    options["assets"] = {"assets/example.json": b"stale asset"}
+                elif case == "missing-asset":
+                    options["assets"] = {}
+                write_mobile_package(nested, "libs/", abi, **options)
+                write_ohos_app(root / "ohos/build/outputs/default/unsigned.app", nested)
+                with patch.object(ci, "ROOT", root):
+                    with self.assertRaisesRegex(RuntimeError, error):
+                        ci.collect(args, manifest)
+                self.assertFalse((args.output / "packages").exists())
+                self.assertFalse(manifest["applicationPackage"])
+                self.assertEqual(manifest["packages"], [])
+
+    def test_ohos_inspections_require_same_source_and_run_native_record(self):
+        for field in ("sourceSha", "runId", "runAttempt"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                args = self.arguments(root, "ohos", "arm64-v8a")
+                manifest = native_manifest(root, "ohos")
+                manifest["nativeRuntime"][field] = "mismatched"
+                hap = root / "build/ohos/hap/entry-default-unsigned.hap"
+                write_mobile_package(hap, "libs/", "arm64-v8a")
+                app = root / "ohos/build/outputs/default/unsigned.app"
+                write_ohos_app(app, hap)
+                with patch.object(ci, "ROOT", root), patch.object(ci, "inspect_assets", return_value=[]):
+                    with self.assertRaisesRegex(RuntimeError, "validated same-SHA"):
+                        ci.collect(args, manifest)
+                    with self.assertRaisesRegex(RuntimeError, "validated same-SHA"):
+                        ci.inspect_ohos_app(app, hap, args, manifest)
+                self.assertFalse((args.output / "packages").exists())
+
+    def test_ohos_copy_failure_publishes_neither_package(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             args = self.arguments(root, "ohos", "arm64-v8a")
+            manifest = native_manifest(root, "ohos")
+            manifest.update(packages=[], applicationPackage=False)
+            hap = root / "build/ohos/hap/entry-default-unsigned.hap"
+            write_mobile_package(hap, "libs/", "arm64-v8a")
+            app = root / "ohos/build/outputs/default/unsigned.app"
+            write_ohos_app(app, hap)
+            copy = ci.shutil.copy2
+
+            def fail_app(source, destination):
+                if Path(source).suffix == ".app":
+                    raise OSError("injected APP copy failure")
+                return copy(source, destination)
+
             with patch.object(ci, "ROOT", root), patch.object(ci, "inspect_assets", return_value=[]):
-                with self.assertRaisesRegex(RuntimeError, "did not produce an unsigned HAP"):
-                    ci.collect(args, {})
-                write_mobile_package(root / "build/ohos/hap/entry-default-unsigned.hap", "libs/", "arm64-v8a")
-                manifest = native_manifest(root, "ohos")
-                ci.collect(args, manifest)
-            self.assertEqual([package["path"] for package in manifest["packages"]],
-                             ["packages/qfligoshift-ohos-arm64-v8a-unsigned.hap"])
+                with patch.object(ci.shutil, "copy2", side_effect=fail_app):
+                    with self.assertRaisesRegex(OSError, "injected APP copy failure"):
+                        ci.collect(args, manifest)
+            self.assertFalse((args.output / "packages").exists())
+            self.assertEqual(list(root.glob("app-package-*")), [])
+            self.assertFalse(manifest["applicationPackage"])
+            self.assertEqual(manifest["packages"], [])
 
     def test_windows_bundle_rejects_unshipped_toolchain_dll(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -996,6 +1226,7 @@ class ApplicationPackageTests(unittest.TestCase):
                             ci.build(args, manifest)
                         finally:
                             self.build_commands = [call.args[0] for call in run.call_args_list]
+                            self.build_calls = run.call_args_list
         collect.assert_called_once_with(args, manifest)
         self.assertEqual(manifest["status"], "passed")
         build_call = next(call for call in run.call_args_list if "build" in call.args[0])
@@ -1068,6 +1299,42 @@ class ApplicationPackageTests(unittest.TestCase):
             # plugin registrant, which --no-pub prevents.
             self.assertEqual(command[2:], ["apk", "--release", "--target", "lib/main.dart",
                                            "--split-per-abi"])
+
+    def test_ohos_build_assembles_release_app_after_unsigned_flutter_hap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(ci, "unsigned_ohos_profile") as profile:
+                command, env = self.run_build(root, "ohos", "arm64-v8a")
+            profile.assert_called_once_with()
+            self.assertEqual(command[2:], ["hap", "--release", "--target", "lib/main.dart", "--no-pub",
+                                           "--no-codesign", "--target-platform", "ohos-arm64"])
+            app = next(call for call in self.build_calls if call.args[0][0] == "hvigorw")
+            self.assertEqual(app.args[0], ["hvigorw", "assembleApp", "--mode", "project", "-p", "product=default",
+                                          "-p", "buildMode=release", "--no-daemon"])
+            self.assertLess(self.build_commands.index(command), self.build_commands.index(app.args[0]))
+            self.assertEqual(app.args[1], root / "artifact/reports/build-app.log")
+            self.assertEqual(app.kwargs, {"cwd": root / "ohos", "env": env})
+
+    def test_ohos_assemble_app_failure_prevents_collection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = self.arguments(root, "ohos", "arm64-v8a")
+            manifest = native_manifest(root, "ohos")
+
+            def hosted(command, log, **kwargs):
+                if command[0] == "hvigorw":
+                    raise RuntimeError("assembleApp failed")
+                return ""
+
+            with patch.object(ci, "ROOT", root), patch.object(ci, "unsigned_ohos_profile"):
+                with patch.object(ci, "git_head", side_effect=[ci.CORE_COMMIT, ci.FLUTTER_COMMIT]):
+                    with patch.object(ci, "core_source_binding", return_value={}):
+                        with patch.object(ci, "collect") as collect, patch.object(ci, "run", side_effect=hosted):
+                            with self.assertRaisesRegex(RuntimeError, "assembleApp failed"):
+                                ci.build(args, manifest)
+            collect.assert_not_called()
+            self.assertFalse((args.output / "packages").exists())
+            self.assertNotEqual(manifest.get("status"), "passed")
 
     def test_macos_package_requires_deep_signature_verification(self):
         for signed in (False, True):

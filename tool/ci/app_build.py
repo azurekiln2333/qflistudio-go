@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,7 @@ sys.path.insert(0, str(ROOT / "tool"))
 from inspect_go_catalog_hap import SYMBOLS
 
 APP_NAME = "qfligoshift"
+OHOS_BUNDLE_NAME = "com.azurekiln.qfli.go"
 CORE_COMMIT = "8e031313ffc8d531c5a6b4d131f721f35da04c86"
 CORE_DIRECTORY = "qflistudio-core"
 FLUTTER_REPOSITORY = "https://gitcode.com/CPF-Flutter/flutter_flutter.git"
@@ -675,7 +677,9 @@ def native_consumption_record(args, manifest: dict) -> dict:
     return record
 
 
-def inspect_mobile(path: Path, args, expected_abis, manifest: dict | None = None) -> dict:
+def inspect_mobile(path: Path | BytesIO, args, expected_abis, manifest: dict | None = None,
+                   *, name: str | None = None) -> dict:
+    package_name = name or path.name
     android = args.platform == "android"
     prefix = "lib/" if android else "libs/"
     with zipfile.ZipFile(path) as archive:
@@ -687,7 +691,7 @@ def inspect_mobile(path: Path, args, expected_abis, manifest: dict | None = None
         for abi in expected_abis:
             for library in ("libflutter.so", "libapp.so", RUNTIME_LIBRARY):
                 if prefix + abi + "/" + library not in libraries:
-                    raise RuntimeError(f"Missing {abi}/{library} in {path.name}")
+                    raise RuntimeError(f"Missing {abi}/{library} in {package_name}")
         receipts = []
         for name in libraries:
             abi = name[len(prefix):].split("/", 1)[0]
@@ -715,8 +719,56 @@ def inspect_mobile(path: Path, args, expected_abis, manifest: dict | None = None
             receipts.append(receipt)
         assets = inspect_assets(names, archive.read)
         if ("AndroidManifest.xml" if android else "module.json") not in names:
-            raise RuntimeError(f"Missing application manifest in {path.name}")
-        return {"file": path.name, "libraries": receipts, "assets": assets,
+            raise RuntimeError(f"Missing application manifest in {package_name}")
+        report = {"file": package_name, "libraries": receipts, "assets": assets,
+                  "deviceTests": "not_run"}
+        if not android:
+            module = json.loads(archive.read("module.json"))
+            app = module.get("app", {}) if isinstance(module, dict) else {}
+            if not isinstance(app, dict) or app.get("bundleName") != OHOS_BUNDLE_NAME:
+                raise RuntimeError(f"Unexpected OHOS bundleName in {package_name}")
+            entry = module.get("module", {})
+            if not isinstance(entry, dict) or entry.get("name") != "entry" or entry.get("type") != "entry":
+                raise RuntimeError(f"Expected the OHOS entry module in {package_name}")
+            report.update(bundleName=app["bundleName"], moduleName=entry["name"], moduleType=entry["type"])
+        return report
+
+
+def inspect_ohos_app(path: Path, hap: Path, args, manifest: dict) -> dict:
+    """Inspect the APP's entry HAP against the same source and native artifact."""
+    with zipfile.ZipFile(path) as archive:
+        pack_infos = [item for item in archive.infolist() if item.filename == "pack.info" and not item.is_dir()]
+        if len(pack_infos) != 1:
+            raise RuntimeError(f"Expected one root pack.info in {path.name}, found {len(pack_infos)}")
+        pack_info_bytes = archive.read(pack_infos[0])
+        try:
+            pack_info = json.loads(pack_info_bytes)
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise RuntimeError(f"Malformed APP pack.info JSON in {path.name}") from error
+        summary = pack_info.get("summary") if isinstance(pack_info, dict) else None
+        app = summary.get("app") if isinstance(summary, dict) else None
+        if not isinstance(app, dict) or not isinstance(app.get("bundleName"), str):
+            raise RuntimeError(f"Malformed APP pack.info identity in {path.name}")
+        if app["bundleName"] != OHOS_BUNDLE_NAME:
+            raise RuntimeError(f"Unexpected APP pack.info bundleName in {path.name}")
+        haps = [item for item in archive.infolist() if item.filename.endswith(".hap") and not item.is_dir()]
+        if len(haps) != 1:
+            raise RuntimeError(f"Expected one embedded entry HAP in {path.name}, found {len(haps)}")
+        entry = haps[0]
+        data = archive.read(entry)
+        report = inspect_mobile(BytesIO(data), args, [args.arch], manifest,
+                                name=f"{path.name}!/{entry.filename}")
+        nested_hash = hashlib.sha256(data).hexdigest()
+        standalone_hash = digest(hap)
+        # The APP packer inserts pack.info into the entry HAP. Compare bytes for
+        # evidence; source assets, ELF loads and provenance decide correctness.
+        return {"file": path.name, "bundleName": app["bundleName"],
+                "packInfo": {"path": "pack.info", "sha256": hashlib.sha256(pack_info_bytes).hexdigest(),
+                             "bundleName": app["bundleName"]},
+                "entryHap": {"path": entry.filename, "bytes": len(data), "sha256": nested_hash,
+                             "standaloneSha256": standalone_hash,
+                             "byteIdenticalToStandalone": nested_hash == standalone_hash,
+                             "inspection": report},
                 "deviceTests": "not_run"}
 
 
@@ -882,8 +934,16 @@ def collect(args, manifest: dict) -> None:
         path = next((choice for choice in choices if choice.is_file()), None)
         if path is None:
             raise RuntimeError("Flutter did not produce an unsigned HAP")
+        required_file(path)
         inventories.append(inspect_mobile(path, args, [args.arch], manifest))
+        apps = sorted((ROOT / "ohos/build/outputs/default").glob("*.app"))
+        if len(apps) != 1:
+            raise RuntimeError(f"Expected one unsigned OHOS APP from assembleApp, found {len(apps)}")
+        app = apps[0]
+        required_file(app)
+        inventories.append(inspect_ohos_app(app, path, args, manifest))
         pending.append((path, f"{APP_NAME}-ohos-{args.arch}-unsigned.hap"))
+        pending.append((app, f"{APP_NAME}-ohos-{args.arch}-unsigned.app"))
     else:
         bundle = ROOT / BUNDLES[args.platform]
         inventories.append(inspect_bundle(bundle, args))
@@ -963,6 +1023,10 @@ def build(args, manifest: dict) -> None:
         # Android may resolve again while regenerating its release registrant.
         if (ROOT / "pubspec.lock").exists():
             shutil.copy2(ROOT / "pubspec.lock", reports / "app-pubspec.lock")
+    if args.platform == "ohos":
+        run(["hvigorw", "assembleApp", "--mode", "project", "-p", "product=default",
+             "-p", "buildMode=release", "--no-daemon"],
+            reports / "build-app.log", cwd=ROOT / "ohos", env=build_env)
     write_json(reports / "core-source-binding.json", core_source_binding(core))
     collect(args, manifest)
     manifest["status"] = "passed"
