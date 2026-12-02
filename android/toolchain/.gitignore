@@ -1,0 +1,14 @@
+# Toolchain module local state
+
+# Gradle and Kotlin caches for the standalone toolchain build.
+/.gradle/
+/.kotlin/
+/local.properties
+
+# Build output of this module (APKs, intermediates, reports).
+/build/
+
+# Per-run native payloads staged from the same run and attempt of the native
+# workflow. They are never committed. The canonical capability asset under
+# src/main/assets/qfli-toolchain/ stays visible on purpose.
+/src/main/jniLibs/

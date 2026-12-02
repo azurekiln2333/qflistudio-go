@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Go cross-app toolchain extension.
+
+  The package carries only native payloads and toolchain data. It declares no
+  permission, activity, service, receiver, provider or launcher entry, and it
+  ships no Dex, so the application sets android:hasCode="false".
+
+  Toolchain metadata uses the seven contract keys. The capability profiles stay
+  empty until the Android driver and the OHOS adapter pass their gates; the
+  capability batch updates `actions` and `commands` from toolchain/capabilities.json.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:hasCode="false"
+        android:label="QFLIGoShift toolchain">
+
+        <meta-data
+            android:name="com.azurekiln.qfli.toolchain.protocol"
+            android:value="qfli-toolchain/1" />
+        <meta-data
+            android:name="com.azurekiln.qfli.toolchain.language"
+            android:value="go" />
+        <meta-data
+            android:name="com.azurekiln.qfli.toolchain.version"
+            android:value="1.0.0" />
+        <meta-data
+            android:name="com.azurekiln.qfli.toolchain.actions"
+            android:value="[]" />
+        <meta-data
+            android:name="com.azurekiln.qfli.toolchain.commands"
+            android:value="{}" />
+        <meta-data
+            android:name="com.azurekiln.qfli.toolchain.assetsVersion"
+            android:value="qfli-go-toolchain-1" />
+        <meta-data
+            android:name="com.azurekiln.qfli.toolchain.manifest"
+            android:value="qfli-toolchain/manifest.json" />
+    </application>
+
+</manifest>
