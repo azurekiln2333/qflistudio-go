@@ -21,15 +21,17 @@
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "READY: five assigned documents frozen on 2026-12-03 against Next revision 1 amendment 3 at 2ceb001003b4185b01544242116bb7fb0d07e1e4. Amendment 2 snapshot/lease history and the PIE/same-runtime/raw-worker boundaries remain unchanged. Source snapshot at handoff 2b4016f includes the driver and ABI amendment changes; its exact-source hosted receipt was pending as observedAt=2026-12-03. The planned Go profile advertises only run after its platform gates pass and omits queryModes. Historical 966ac8b Native source job 144015814629 passed every step; whole workflow cancelled. Earlier source failure/fix receipts remain historical metadata, not current green evidence. Core S3 and Next UID green implementation pins remain undelivered. READY covers documents only; task stays in_progress and allGreen=false. Root w6K:p1 alone owns Git and CI dispatch. No local tests/lint/build/install/download or expanded research.",
+  "notes": "READY: five assigned documents frozen on 2026-12-04 against Next revision 1 amendment 4 at bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd; design blob 9ea3fe76c25afe3e007d338c06b15d4dd84892fc; review receipt blob 27c4f89bedd1c6d46b339a46710f60f7a3716728. Amendment 3 ABI, semantic-NUL, canonical-byte and queryModes rules remain current. Only its authority receipt 2ceb001003b4185b01544242116bb7fb0d07e1e4, old CI, and source snapshot 2b4016f with pending-at-freeze receipt remain historical. Amendment 4 adopts decoded opaque ASCII fullmatch for engine, Archive.id and artifact.id only. It adds no schema, version or availability change. Go A45 is deferred while profiles are inactive, asset inventories empty and artifact events absent. Reviewed Core candidate 009fbc3c23860780f9383a4c994fa95b3334b6b8 supersedes missing-receiver-source status; it is not green. Next green implementation pin remains undelivered. Task stays in_progress and allGreen=false. Root alone owns Git and CI dispatch. No local checks/build/install/analyze/download, expanded CI ledger or OHOS research edits.",
   "meta": {
-    "contractSha": "2ceb001003b4185b01544242116bb7fb0d07e1e4",
+    "contractSha": "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd",
     "contractRevision": 1,
-    "contractAmendment": 3,
-    "predecessorContractSha": "9e74ae678acf87573700161c38bc83e4aa09334f",
+    "contractAmendment": 4,
+    "predecessorContractSha": "2ceb001003b4185b01544242116bb7fb0d07e1e4",
+    "contractDesignBlob": "9ea3fe76c25afe3e007d338c06b15d4dd84892fc",
+    "contractReviewReceiptBlob": "27c4f89bedd1c6d46b339a46710f60f7a3716728",
     "documentHandoff": {
       "status": "READY",
-      "frozenAt": "2026-12-03",
+      "frozenAt": "2026-12-04",
       "scope": "five assigned task documents only",
       "files": [
         "prd.md",
@@ -39,9 +41,16 @@
         "research/android-driver.md"
       ],
       "snapshotLease": "amendment 2 unchanged",
+      "amendment3Status": "ABI, semantic-NUL, canonical-byte and queryModes rules remain current; authority receipt and old CI receipts remain historical",
+      "amendment4": "opaque ASCII tokens only; no schema/version/availability changes",
+      "A45": "deferred; Go profiles inactive, asset inventories empty, artifact events absent",
       "verification": "document read-back only; automated validation pending on GitHub",
       "gitExecutor": "root",
       "allGreen": false
+    },
+    "receiverSourceStatus": {
+      "reviewedCoreCandidate": "009fbc3c23860780f9383a4c994fa95b3334b6b8",
+      "status": "supersedes missing-receiver-source status; not green implementation evidence"
     },
     "historicalNativeSource": {
       "sourceSha": "49d4c7bef1b9306a377dc91ed20eefcf1f62a3e1",
@@ -90,17 +99,17 @@
       "jobConclusion": "success",
       "allStepConclusions": "success",
       "runner": "ubuntu-24.04",
-      "scope": "historical source-only; not handoff driver, amendment 3, installed execution or release proof"
+      "scope": "historical source-only; not handoff driver, amendment 4 or installed execution/release proof"
     },
     "handoffSourceSnapshot": {
       "sourceSha": "2b4016f38db59db5930db3d6ed268c718863c75f",
       "observedAt": "2026-12-03",
       "pushStatus": "root confirmed pushed at handoff",
-      "driverAndAbiAmendment": "committed",
+      "driverAndAbiAmendment": "committed under historical amendment 3",
       "hostedReceipt": "pending at freeze; not a statement about later HEAD or CI"
     },
     "integrationPins": {
-      "coreS3": "green implementation receipt not delivered",
+      "coreS3": "reviewed candidate 009fbc3c supersedes missing-receiver-source status; green implementation receipt not delivered",
       "next": "green UID harness/verifier/workflow receipt not delivered"
     }
   }

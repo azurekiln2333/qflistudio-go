@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Check Go capability identity and Android driver/runtime package bytes.
 
-Frozen source: Next revision 1 amendment 3, ``2ceb001003b4185b01544242116bb7fb0d07e1e4``.
+Frozen source: Next revision 1 amendment 4, ``bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd``.
 Core owns the shared capability codec and the request, lease and protocol
 validators. This helper checks canonical source/resource byte equality, the
 inactive Go profile projection, the exact two-ABI driver/runtime inventory,
 Android PIE and 16 KiB ELF properties, runtime exports, DT_NEEDED reporting and
 identity with the standalone runtime bytes. It implements no request-envelope
-codec and no complete capability schema.
+codec and no complete capability schema. Action engines, archive IDs and
+output artifact IDs are not parsed here; actions and asset inventories remain
+empty. Amendment 3 canonical spelling and vector provenance remain unchanged.
 """
 from __future__ import annotations
 

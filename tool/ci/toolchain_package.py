@@ -26,7 +26,7 @@ import toolchain_build
 ABIS = ("arm64-v8a", "x86_64")
 PRODUCER_ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
 ABI_TRIPLES = {"arm64-v8a": "aarch64-linux-android", "x86_64": "x86_64-linux-android"}
-CONTRACT_SHA = "2ceb001003b4185b01544242116bb7fb0d07e1e4"
+CONTRACT_SHA = "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd"
 CAPABILITY_PATH = "qfli-toolchain/capabilities.json"
 MANIFEST_PATH = "qfli-toolchain/manifest.json"
 APK_NAME = "qfli-toolchain-go-inactive-android-arm64-x64.apk"
