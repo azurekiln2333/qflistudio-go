@@ -111,12 +111,12 @@ func TestToolchainWorkerFiniteInputRawOutputAndCompletionReceipt(t *testing.T) {
 	project, temporary := toolchainTestDirectory(t), toolchainTestDirectory(t)
 	entry := filepath.Join(project, "main.go")
 	writeGoSource(t, entry, `package main
-import ("fmt"; "io"; "os"; "syscall")
+import ("fmt"; "io"; "os")
 func main() {
   input, err := io.ReadAll(os.Stdin); if err != nil { panic(err) }
   fmt.Printf("%s|%s|", input, os.Args[1])
-  syscall.Write(int(os.Stdout.Fd()), []byte("raw-out"))
-  syscall.Write(int(os.Stderr.Fd()), []byte("raw-err"))
+  rawOut := os.NewFile(1, "raw-out"); if _, err := rawOut.WriteString("raw-out"); err != nil { panic(err) }
+  rawErr := os.NewFile(2, "raw-err"); if _, err := rawErr.WriteString("raw-err"); err != nil { panic(err) }
   file, err := os.CreateTemp("", "worker-"); if err != nil { panic(err) }; file.Close()
 }`)
 	code, stdout, stderr := runToolchainWorkerFixture(t, project, entry, temporary, []string{"arg"}, []byte("input"))
