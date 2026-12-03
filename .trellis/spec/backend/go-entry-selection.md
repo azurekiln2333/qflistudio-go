@@ -40,13 +40,14 @@ The public Dart and C signatures stay unchanged. The existing profile chooses of
   as proven there. Verify Run, terminal go run and terminal go test with a real
   nested child, inherited pipes and child-owned listener rather than parent exit
   alone. Shared implementation changes remain the core owner's responsibility.
-- Native execution uses go/parser and a projectSourceFS.ReadDir view that hides competing entries only in the selected directory, then uses normal Yaegi package evaluation. Preserve the vendor patches and C ABI described in native-go-runtime.md.
+- Native execution uses go/parser and a projectSourceFS.ReadDir view that hides competing entries only in the selected directory. Ordinary standalone calls retain normal Yaegi package evaluation. The isolated cross-app worker uses the prepared path described in [Native Go Runtime](native-go-runtime.md#isolated-toolchain-worker). Preserve the vendor patches and public C ABI.
 - A helper selected as entry fails visibly. It never launches a sibling main as a fallback. Source errors must not be classified with the unavailable-runtime sentinel.
 - Run titles are short go run <basename> labels and never contain the temporary overlay path. Other Go tool actions retain their package semantics.
 - Compare the selected path using the host filesystem semantics; a Windows case-only spelling must not exclude the selected file itself. Keep Go test-file suffix checks case-sensitive: _TEST.go is not _test.go.
 - A clearly identifiable non-selected top-level main may be excluded even when its body is malformed. Keep real diagnostics from the selected source and every retained helper; partial AST facts must never hide those errors.
 - A source excluded by the backend build rules is not a successful selected-entry run. Verify against the interpreter/compiler build view instead of adding a separate build-tag parser.
-- Yaegi permits helper-only packages to return success. After normal EvalPathWithContext, import the cached package under a local alias and resolve alias.main without invoking it. This checks the actual interpreter build view; init and main must still each execute exactly once. Quote import paths with fmt.Sprintf %q.
+- Yaegi permits helper-only packages to return success. Ordinary standalone calls use EvalPathWithContext, then import the cached package under a local alias and resolve alias.main without invoking it. This checks the actual interpreter build view; init and main must still each execute exactly once. Quote import paths with fmt.Sprintf %q.
+- The isolated cross-app worker uses EvalPreparedPathWithContext to validate the selected main against the interpreter build view before any user initializer runs. It generates all execution nodes first, then runs dependency and entry initialization once. Keep this opt-in path separate from ordinary standalone, test and debugger evaluation.
 - Output-finalization defers must preserve errors produced before evaluation. Directory/source-read failures must retain their diagnostic rather than becoming an empty nonzero result.
 
 ## 4. Validation & Error Matrix
@@ -91,4 +92,4 @@ Correct for a multi-entry project:
 
     go run -overlay <owned temporary JSON> .
 
-The temporary Replace map hides main.go while the compiler still discovers helper.go, imports and assets normally. On mobile, apply the equivalent selected-directory filtering through the source filesystem instead of a new vendored interpreter API.
+The temporary Replace map hides main.go while the compiler still discovers helper.go, imports and assets normally. Native paths apply the equivalent selected-directory filtering through the source filesystem. Ordinary standalone evaluation keeps its existing API. The isolated cross-app worker additionally uses the opt-in prepared API to validate the selected entry before initialization, as specified in [Native Go Runtime](native-go-runtime.md#isolated-toolchain-worker).
