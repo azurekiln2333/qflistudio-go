@@ -298,6 +298,105 @@ void stopDuringDrainStartsCleanupBeforeNextFrame() {
           "transport uses the shared cleanup budget");
 }
 
+WorkerCompletion incompleteOutputUntilStop(void* context) {
+  writeAll(1, "\xe2");
+  writeAll(2, "\xf0\x9f");
+  if (*static_cast<bool*>(context)) kill(getppid(), SIGUSR1);
+  for (;;) pause();
+}
+
+void transportExhaustionDuringStopKeepsTerminal() {
+  struct SignalRestore {
+    struct sigaction previous{};
+    ~SignalRestore() {
+      sigaction(SIGUSR1, &previous, nullptr);
+      cancellation = 0;
+    }
+  } restore;
+  struct sigaction action{};
+  action.sa_handler = markCancelled;
+  sigemptyset(&action.sa_mask);
+  require(sigaction(SIGUSR1, &action, &restore.previous) == 0,
+          "install drain cancellation handler");
+
+  for (bool eventLimit : {true, false}) {
+    // Probe the real writer's allowance, then seed a fresh writer just before
+    // exhaustion. Escaped controls reach the wire budget before retention;
+    // single-byte events reach the event budget first.
+    const std::string chunk(eventLimit ? 1 : 16, eventLimit ? 'a' : '\0');
+    Capture probe;
+    std::size_t primeCount = 0;
+    for (std::size_t i = 0; i <= EventWriter::kMaxEvents; ++i) {
+      const auto written = probe.writer.feed(ProgramStream::Stdout, chunk);
+      if (written == WriteResult::OutputLimit) break;
+      require(written == WriteResult::Ok, "prime transport probe");
+      ++primeCount;
+    }
+    require(probe.writer.transportExhausted(), "probe reaches transport limit");
+    require((probe.writer.eventsWritten() == EventWriter::kMaxEvents - 1) == eventLimit,
+            "probe distinguishes event and wire limits");
+    // Leave one nonterminal slot. Each pipe's EOF emits a replacement scalar,
+    // so the second EOF reaches the event limit only after stop is latched.
+    if (eventLimit) --primeCount;
+
+    for (bool cancel : {false, true}) {
+      Input input("");
+      Capture capture;
+      for (std::size_t i = 0; i < primeCount; ++i)
+        require(capture.writer.feed(ProgramStream::Stdout, chunk) == WriteResult::Ok,
+                "seed transport without exhaustion");
+      require(!capture.writer.transportExhausted() && !capture.writer.outputTruncated(),
+              "quota remains before worker launch");
+      struct CleanupState {
+        EventWriter* writer;
+        int calls = 0;
+        bool exhaustedAtStop = false;
+      } cleanup{&capture.writer};
+      ProcessOptions options;
+      options.inputFd = input.fd;
+      options.timeoutMs = 1000;
+      options.cancelled = &cancellation;
+      options.cleanupStarted = [](void* context,
+                                  std::chrono::steady_clock::time_point) noexcept {
+        auto& state = *static_cast<CleanupState*>(context);
+        ++state.calls;
+        state.exhaustedAtStop = state.writer->transportExhausted();
+      };
+      options.cleanupContext = &cleanup;
+      const auto result = superviseProcess(options, incompleteOutputUntilStop, &cancel,
+                                           capture.writer);
+      cancellation = 0;
+      require(result.workerStarted && result.cleanupConfirmed, "late quota cleanup confirmed");
+      int status = 0;
+      errno = 0;
+      require(waitpid(-1, &status, WNOHANG) == -1 && errno == ECHILD,
+              "late quota leaves no owned child");
+      require(cleanup.calls == 1 && !cleanup.exhaustedAtStop,
+              "timeout/cancellation starts cleanup before quota exhaustion");
+      require(capture.writer.transportExhausted() && !capture.writer.ioFailed(),
+              "late quota is distinct from sink failure");
+      require(result.error == ErrorCode::OutputLimit && result.exitCode == 1,
+              "late quota preserves the reserved terminal reason");
+      const auto beforeTerminal = capture.writer.eventsWritten();
+      require(capture.writer.error(*result.error, result.diagnostic, result.exitCode) ==
+                  WriteResult::Ok,
+              "late quota terminal emits after confirmed cleanup");
+      require(capture.writer.terminalWritten() && capture.writer.outputTruncated() &&
+                  capture.writer.eventsWritten() == beforeTerminal + 1,
+              "exactly one truncated terminal is emitted");
+      require(capture.wire.find("\"code\":\"output_limit\"") != std::string::npos &&
+                  capture.wire.find("\"exitCode\":1") != std::string::npos,
+              "terminal agrees with driver exit result");
+      require(capture.writer.error(*result.error, "duplicate", result.exitCode) ==
+                  WriteResult::InvalidState,
+              "terminal cannot be repeated");
+      require(capture.writer.eventsWritten() <= EventWriter::kMaxEvents &&
+                  capture.writer.wireBytesWritten() <= EventWriter::kMaxWireBytes,
+              "terminal stays inside both transport budgets");
+    }
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -312,6 +411,7 @@ int main() {
     {"timeout and cancellation", deadlinesAndCancellation},
     {"descriptor ownership", descriptorOwnership},
     {"stop between drain frames", stopDuringDrainStartsCleanupBeforeNextFrame},
+    {"transport exhaustion during stop", transportExhaustionDuringStopKeepsTerminal},
   };
   int failed = 0;
   for (const auto& test : tests) {

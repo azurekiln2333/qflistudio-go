@@ -285,9 +285,17 @@ ProcessResult superviseProcess(const ProcessOptions& options,
   };
   auto writerResult = [&](WriteResult value) {
     if (value == WriteResult::Ok) return;
-    stop(value == WriteResult::OutputLimit ? ErrorCode::OutputLimit : ErrorCode::Internal,
-         value == WriteResult::OutputLimit ? "Program output exceeds transport limits."
-                                          : "Cannot deliver program output.");
+    if (value == WriteResult::OutputLimit) {
+      constexpr std::string_view message = "Program output exceeds transport limits.";
+      stop(ErrorCode::OutputLimit, message);
+      // Cleanup may exhaust transport after timeout/cancellation was latched.
+      // The reserved terminal then requires output_limit. Preserve the original
+      // stop/deadline, but report the quota failure instead of losing that frame.
+      reason = ErrorCode::OutputLimit;
+      diagnostic = message;
+    } else {
+      stop(ErrorCode::Internal, "Cannot deliver program output.");
+    }
   };
   auto drain = [&](Fd& fd, ProgramStream stream) {
     if (fd.get() < 0) return;

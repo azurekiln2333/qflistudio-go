@@ -97,8 +97,11 @@ char *QfliGoToolchainRun(char *configJson);
   children. The worker inherits Next's process group; this driver signals only
   its actual child/adopted PIDs. Stop and natural completion both clean up
   descendants: TERM, KILL after two seconds, then reap and drain. Timeout and
-  cancellation report 124 and 130 after confirmed cleanup. Next retains final
-  authenticated group-cleanup and snapshot-lease ownership.
+  cancellation report 124 and 130 after confirmed cleanup. If draining exhausts
+  the event or wire budget, report `output_limit` with exit 1 instead, using the
+  reserved terminal slot. This changes the terminal reason without restarting
+  the cleanup budget. Next retains final authenticated group-cleanup and
+  snapshot-lease ownership.
 - Cleanup has one fixed five-second budget beginning at the first stop or
   observed completion. Drains read at most 1024 bytes per stream per loop and
   recheck stop conditions between streams. Protocol writes use a nonblocking
