@@ -1,8 +1,11 @@
 # Go OHOS receiver integration boundaries
 
-Scope: map the Go OpenHarmony entry, native adapter and Core receiver seam against
-immutable Next revision-1 amendment 1 §§11/12. Source read only. No build, test,
-lint, analyzer, install, codegen or artifact download ran. No device proof exists.
+Historical scope (sections 0-8): map the Go OpenHarmony entry, native adapter and
+Core receiver seam against immutable Next revision-1 amendment 1 §§11/12.
+Section 9 preserves the earlier candidate receipt. Section 10 records the newer
+receiver SOURCE receipt and supersedes missing-receiver status, not green gates.
+No build, test, lint, analyzer, install, codegen or artifact download ran.
+No device proof exists.
 
 ## 0. Authority and gate
 
@@ -275,12 +278,155 @@ All rows are planned hosted checks. None ran. No row may be reported as a pass.
 - The amended receipt unblocks parser wiring. The report now maps native Want
   field types, generation/version/digest correlation, authentication and busy
   behavior, plus fixed expiry-only grants to exact §11/§12 anchors.
-- Receiver implementation still waits for the Core green SHA. No Core API name
-  appears in this document because none exists at the inspected commit `3145f0b`.
-- Every Go OHOS source claim is anchored to `617b185`, which `70d3688` does not
-  change. No claim here extends to a later commit.
+- At this historical receipt, receiver wiring waits for the Core green SHA.
+  The inspected commit `3145f0b` supplies no receiver API.
+- Go OHOS claims in sections 0-8 are anchored to `617b185`, which `70d3688`
+  does not change. Later source receipts are scoped separately below.
 - No HAP, APP, ability, Want or capability test executed. `ohosTest` content was
   not read this pass; `ohos/entry/src/ohosTest/ets/test/Ability.test.ets` is the
   intended extension point.
 - No hosted run ID, job conclusion or artifact identity is claimed here. Cloud
   evidence belongs to the run that executes the rows in section 7.
+
+## 9. 2026-12-03 historical candidate API receipt
+
+Core `f3fc4a3a17299490f2e627b50b0652fd36a2fc79` was resolved by GitHub API
+`repos/azurekiln2333/qflistudio-core/commits/f3fc4a3` and matched the local object.
+Go comparison source was `486e28ef011978579f65b8349d999ec1851e2edc`.
+All Core anchors in this section refer only to that historical candidate.
+
+- `lib/interop/interop_toolchain.dart:8-12` exports the capability, Android JSONL,
+  catalog, command and protocol modules. Capability signatures include
+  `factory ToolchainCapabilities.decode(List<int> utf8Bytes)`,
+  `Uint8List get canonicalUtf8`, `String sha256`, and
+  `ToolchainPlatformProfile profile(String platform)`
+  (`lib/interop/interop_capabilities.dart:98,179-185`).
+- `ToolchainLauncher` is
+  `Future<ToolchainProcess> Function(ToolchainLaunchContext context)`.
+  Its process port has byte stdout/stderr streams, a process-exit Future and
+  `requestStop`; these are Android caller/supervisor APIs, not an OHOS receiver
+  (`lib/interop/interop_jsonl.dart:257-291,335-336`).
+- `interop/ohos/receiver/v1` was absent only at this candidate. Section 10
+  supersedes that absence with an exact newer source object.
+- Legacy `InteropRequest.toLaunchParameters()` returns `Map<String, String>`
+  and lacks native Want `stdinPresent`, `generation` and `expectedReceiverBundle`
+  (`lib/interop/interop_protocol.dart:285-344`). It is not the revision-1 native
+  Want codec. This candidate was not adopted as a green pin.
+
+## 10. 2026-12-03 receiver SOURCE receipt — READY freeze
+
+**READY — document-only SOURCE review.** Core PR #5 source
+`009fbc3c23860780f9383a4c994fa95b3334b6b8` exists in the local Core object store.
+Read-only `git show` and `git ls-tree` inspected that exact object, not mutable
+`main`. It contains ten receiver `.ets` files under `interop/ohos/receiver/v1`.
+This supersedes the earlier missing-source/signature status. It does not supply
+Core or Next green implementation receipts. Go comparison source for this
+supplement is `27fa650a4bb68c2991905ba83a57121e09d9d0e8`.
+
+### Exact receiver API
+
+All Core anchors below are relative to `interop/ohos/receiver/v1/` at the full
+SOURCE SHA above. `index.ets:1-19` exports the typed receiver API and factory.
+
+```typescript
+export function createInteropReceiverHost(ports: ReceiverPorts): InteropReceiverHost
+```
+
+The factory is implemented at `receiver_host.ets:351-353`. Its returned contract
+is `types.ets:229-237`:
+
+```typescript
+export interface InteropReceiverHost {
+  readonly onColdStart: (want: ReceiverWantEnvelope) => Promise<ReceiverDecision>;
+  readonly onWarmWant: (want: ReceiverWantEnvelope) => Promise<ReceiverDecision>;
+  readonly requestCancel: (want: ReceiverWantEnvelope) => Promise<ReceiverDecision>;
+  readonly onReady: () => Promise<void>;
+  readonly dispose: () => Promise<void>;
+  readonly publishArtifactGrant: (binding: ReceiverRuntimeBinding, files: readonly ReceiverArtifact[]) => Promise<ReceiverGrantRecord>;
+  readonly sweepGrants: () => Promise<void>;
+}
+```
+
+The Go runtime must satisfy these interface members, not the Android caller port
+(`types.ets:112-126,208-224`):
+
+```typescript
+// ReceiverPorts member: return synchronously before any asynchronous native start.
+readonly startRuntime: (request: ReceiverRequest, context: ReceiverExecutionContext) => ReceiverRuntimeHandle;
+
+export interface ReceiverRuntimeHandle {
+  readonly completion: Promise<ReceiverRuntimeOutcome>;
+  readonly stopAndRelease: (reason: ReceiverStopReason) => Promise<ReceiverStopOutcome>;
+}
+```
+
+`ReceiverRuntimeOutcome` carries `exitCode`, `reason`, `text` and
+`outputTruncated`. `ReceiverStopOutcome` separately carries `runtimeStopped` and
+`resourcesReleased`. The host confirms stop only when both are true and
+`stage.release()` succeeds (`receiver_host.ets:255-289`).
+
+### Go wiring requirements after green delivery
+
+- **Shared source and lifecycle:** retain the deterministic consumer copy at
+  `interop/shared/core`, with `CORE-SOURCE-MANIFEST.json` and `CORE-SOURCE.sha256`
+  from the approved immutable Core revision
+  (`tool/interop/sync_ohos_receiver.py:19-22`). Wire `EntryAbility.ets` cold/warm
+  Wants to `onColdStart`/`onWarmWant`, runtime readiness to `onReady`, and ability
+  teardown to `dispose`. Configure the corresponding `module.json5` route.
+  Go currently has only window/engine hooks
+  (`ohos/entry/src/main/ets/entryability/EntryAbility.ets:18-35`).
+- **Native Want and identity:** `ReceiverParameters` is
+  `ReadonlyMap<string, ReceiverParameterValue>`, preserving string/number/boolean
+  scalar values. `ReceiverWantEnvelope` carries `parameters`, optional `uri`,
+  `flags` and `type` (`types.ets:2-11`). Pass actual OS-injected caller fields,
+  not application-supplied substitutes (`identity.ets:3-24`). Keep native boolean
+  `stdinPresent` and numeric safe-integer `generation`; never stringify the Want
+  through the legacy string-map codec (`request_codec.ets:54-75,188-244`).
+- **Platform ports:** supply `receiverBundle=com.azurekiln.qfli.go`, a fixed
+  reviewed `studioBridgeAction`, `clock`, `sha256`, `readOwnIdentity`,
+  `readCapabilities`, `hasInputReadGrant`, `createStage`, `startRuntime`,
+  `replyToStudio` and `grants` (`types.ets:160-165,208-224`). Read the real own
+  UID/token/version. Apply the pinned SDK's actual read-grant bit. Send replies
+  to the fixed Studio destination, never a caller-selected route. Expose the
+  canonical capability rawfile before Flutter readiness.
+- **Stage and finite input:** `createStage(binding)` returns
+  `Promise<ReceiverProjectStage>`. The stage supplies `readArchive(uri, flags)`,
+  `materialize(files)`, `prepareInput(input)` and `release()`
+  (`types.ets:139-150`). Preserve a fresh receiver-owned root and bound inventory
+  before extraction: 64 files and 262144 decoded bytes. The host compares archive
+  bytes to the request before materializing (`receiver_host.ets:175-214`).
+  Honor `ReceiverFiniteInput` bytes, policy, fallback, overlay and EOF. Do not
+  inherit global stdin or replace explicit input with a project fallback.
+- **Runtime mapping and cleanup:** bind request `entry`/`argv` and context
+  `projectRoot`/`input`/`deadlineMs` to the additive Go evaluator. The context has
+  no temporary-directory field; keep session-temp ownership in the Go adapter
+  under the same binding (`types.ets:67-81,130-159`). Existing
+  `startNativeGo({required String projectPath, required String entryFile})`
+  does not satisfy this contract. Its cancel Future requests cancellation,
+  not observed stop (`lib/native_go_bridge_ffi.dart:24-47`). Return the Core
+  handle before starting asynchronously, preserve the actual exit/truncation
+  outcome, and resolve cleanup flags only after runtime/output resources stop.
+  Reuse the internal `runGoToolchain` options without changing the standalone
+  `QfliGoRun`/`QfliGoCancel`/`QfliGoFree` ABI
+  (`native/go_runtime/toolchain_runtime.go:23-38`, `bridge.go:24,48,60`).
+- **Final delivery and grants:** let the Core host construct the final callback;
+  it bounds text to 4096 UTF-8 bytes and carries the truncation state
+  (`event_writer.ets:12-32,63-85`). `ReceiverPorts.grants` still requires
+  create/persist/recover/revoke/deleteOwnedData (`types.ets:199-224`). Output
+  retention is independent of execution-stage cleanup, including for the Go
+  run-only adapter (`receiver_host.ets:43-49,269-275`).
+
+### Unchanged gate and handoff
+
+Core S3 and Next UID green implementation pins remain undelivered. Source
+presence does not establish SDK compilation, hosted integration or device proof.
+At the reviewed Go source, Core pins remain
+`8e031313ffc8d531c5a6b4d131f721f35da04c86`
+(`.github/workflows/app-packages.yml:49`, `.github/workflows/quality.yml:23`).
+Both profiles retain empty actions and `delivery=none`
+(`toolchain/capabilities.json:1`). No pin or availability changes are authorized.
+
+This document is **READY and frozen for w6K:p1 / root Git handoff**. Only this
+owned research file changed. No runtime/workflow edits, index/ref mutations,
+new ledger/log queries, local checks, builds, installs or downloads ran.
+Hosted verification remains pending; other owners' changes are preserved.
