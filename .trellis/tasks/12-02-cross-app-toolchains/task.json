@@ -21,8 +21,87 @@
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "Go rollout accepted at 7d26a514: Quality 46827437653, Native 46828013447 (9/9), App 46827905731 (17/17). Independent planning reviewed. Next amendment a22773e is acknowledged and authorizes Android parser/runtime/package work. Core receiver and Next UID gate implementation pins await green receipts. PR #2 tracks implementation; no final extension publication before the exact candidate/gate/promotion flow passes.",
+  "notes": "READY: five assigned documents frozen on 2026-12-03 against Next revision 1 amendment 3 at 2ceb001003b4185b01544242116bb7fb0d07e1e4. Amendment 2 snapshot/lease history and the PIE/same-runtime/raw-worker boundaries remain unchanged. Source snapshot at handoff 2b4016f includes the driver and ABI amendment changes; its exact-source hosted receipt was pending as observedAt=2026-12-03. The planned Go profile advertises only run after its platform gates pass and omits queryModes. Historical 966ac8b Native source job 144015814629 passed every step; whole workflow cancelled. Earlier source failure/fix receipts remain historical metadata, not current green evidence. Core S3 and Next UID green implementation pins remain undelivered. READY covers documents only; task stays in_progress and allGreen=false. Root w6K:p1 alone owns Git and CI dispatch. No local tests/lint/build/install/download or expanded research.",
   "meta": {
-    "contractSha": "a22773e89f6a04bfcb3006342c10da84fd1217cb"
+    "contractSha": "2ceb001003b4185b01544242116bb7fb0d07e1e4",
+    "contractRevision": 1,
+    "contractAmendment": 3,
+    "predecessorContractSha": "9e74ae678acf87573700161c38bc83e4aa09334f",
+    "documentHandoff": {
+      "status": "READY",
+      "frozenAt": "2026-12-03",
+      "scope": "five assigned task documents only",
+      "files": [
+        "prd.md",
+        "design.md",
+        "implement.md",
+        "task.json",
+        "research/android-driver.md"
+      ],
+      "snapshotLease": "amendment 2 unchanged",
+      "verification": "document read-back only; automated validation pending on GitHub",
+      "gitExecutor": "root",
+      "allGreen": false
+    },
+    "historicalNativeSource": {
+      "sourceSha": "49d4c7bef1b9306a377dc91ed20eefcf1f62a3e1",
+      "workflow": "native-runtime.yml",
+      "runId": 47022161543,
+      "runAttempt": 1,
+      "runConclusion": "cancelled",
+      "jobId": 143966372794,
+      "jobName": "Native source tests",
+      "jobConclusion": "success",
+      "runner": "ubuntu-24.04",
+      "requestRegular": "6/6",
+      "requestAsanUbsan": "6/6",
+      "eventsRegular": "9/9",
+      "eventsAsanUbsan": "9/9",
+      "helperPassed": 119,
+      "helperSkipped": 1,
+      "scope": "historical source-only; not amendment 3, installed execution, uncommitted helpers or release proof"
+    },
+    "retainedNativeFailure": {
+      "sourceSha": "93110d32fda05da0f857929645db44588a831449",
+      "workflow": "native-runtime.yml",
+      "runId": 47025315563,
+      "runAttempt": 1,
+      "runConclusion": "failure",
+      "jobId": 143979841336,
+      "jobName": "Native source tests",
+      "jobConclusion": "failure",
+      "failure": "worker raw-output fixture imports unsupported syscall; vendored runtime and toolchain race steps failed; downstream native builds skipped"
+    },
+    "rootTestFix": {
+      "sourceSha": "4d9c26cc36d191219bc1ce35e8e2d2e332f27a84",
+      "title": "test(runtime): exercise raw descriptors through supported os API",
+      "pushStatus": "root confirmed pushed",
+      "objectStatus": "exact local Git object read",
+      "greenReceipt": "no exact-fix-source receipt supplied; descendant 966ac8b source job 144015814629 succeeded"
+    },
+    "historicalWorkerSource": {
+      "sourceSha": "966ac8b2c719ed2df2f32edbeff3879a7821421b",
+      "workflow": "native-runtime.yml",
+      "runId": 47036737780,
+      "runAttempt": 1,
+      "runConclusion": "cancelled",
+      "jobId": 144015814629,
+      "jobName": "Native source tests",
+      "jobConclusion": "success",
+      "allStepConclusions": "success",
+      "runner": "ubuntu-24.04",
+      "scope": "historical source-only; not handoff driver, amendment 3, installed execution or release proof"
+    },
+    "handoffSourceSnapshot": {
+      "sourceSha": "2b4016f38db59db5930db3d6ed268c718863c75f",
+      "observedAt": "2026-12-03",
+      "pushStatus": "root confirmed pushed at handoff",
+      "driverAndAbiAmendment": "committed",
+      "hostedReceipt": "pending at freeze; not a statement about later HEAD or CI"
+    },
+    "integrationPins": {
+      "coreS3": "green implementation receipt not delivered",
+      "next": "green UID harness/verifier/workflow receipt not delivered"
+    }
   }
 }
