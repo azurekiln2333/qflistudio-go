@@ -54,6 +54,72 @@ a c-archive for the active Xcode SDK and architectures.
   `f2cb44316b789bc12d0b5fd562d853f6fec3ab28`. Use its isolated cache and
   `GOTOOLCHAIN=local` to keep upstream relocation types out of OHOS builds.
 
+## Isolated toolchain worker
+
+The Android cross-app driver uses an opt-in Linux/Android worker. The standalone
+`QfliGoRun` ABI retains buffered output, restricted `os.Exit` and cooperative
+cancellation described in this document. OHOS receiver integration is a separate gate.
+
+```c
+char *QfliGoToolchainRun(char *configJson);
+```
+
+- The private JSON record has exactly seven required fields: `projectRoot`,
+  `entryPath`, `temporaryDirectory`, `argv`, `projectFd`, `entryFd` and
+  `temporaryFd`. It is bounded to 65536 UTF-8 bytes and rejects duplicate,
+  unknown, missing or null fields. Paths are clean absolute identity labels.
+  The retained descriptors supply filesystem authority; Go duplicates borrowed
+  descriptors and closes its copies. Source traversal rejects links and binds
+  the selected entry to its retained identity. This preserves Next's snapshot
+  lease boundary and does not establish isolation from hostile same-UID code.
+- The driver maps the validated `outputDir` and its descriptor to the private
+  temporary fields. The Go `run` profile returns no artifact records; this
+  session directory supplies scratch storage. The worker uses the project root
+  as cwd, finite supplied stdin with EOF, explicit argv and the session temp.
+  Stdin is at most 1 MiB. Argv permits 64 arguments, 4096 bytes per argument and
+  16384 bytes in total. The parent retains its own cwd.
+- The opt-in `EvalPreparedPathWithContext` compiles the source packages and
+  validates the selected main before dependency or main-package initialization.
+  Initialization then runs once in dependency order. An imported initializer's
+  `os.Exit(0)` cannot turn an excluded selected entry into success.
+- The single-threaded C++ parent forks before loading Go. Only the child loads
+  the sibling runtime resolved from `/proc/self/exe`, through an already-open
+  no-follow descriptor. Android uses `ANDROID_DLEXT_USE_LIBRARY_FD`; Linux uses
+  `/proc/self/fd`. Keep the Go runtime loaded until worker termination. Worker
+  descriptors 0/1/2 carry raw input/output; only the parent emits JSONL events.
+- The allocated private receipt contains `exitCode` and `kind`, where kind is
+  `completed`, `evaluation_error` or `invalid_config`; free it with `QfliGoFree`.
+  Real worker `os.Exit(0..255)` terminates the process, skips defers and returns
+  no receipt. The parent's observed wait status is authoritative. Normal
+  process exit produces `done`; evaluation failure produces `run_failed`.
+  Signal death produces `run_failed` with `128 + signal`, never ordinary `done`.
+- The supervisor requires procfs and subreaper ownership with no unrelated
+  children. The worker inherits Next's process group; this driver signals only
+  its actual child/adopted PIDs. Stop and natural completion both clean up
+  descendants: TERM, KILL after two seconds, then reap and drain. Timeout and
+  cancellation report 124 and 130 after confirmed cleanup. Next retains final
+  authenticated group-cleanup and snapshot-lease ownership.
+- Cleanup has one fixed five-second budget beginning at the first stop or
+  observed completion. Drains read at most 1024 bytes per stream per loop and
+  recheck stop conditions between streams. Protocol writes use a nonblocking
+  pipe/socket and a 250 ms per-frame limit. The cleanup callback bounds output
+  delivery independently of the execution deadline, so EOF replacement of
+  incomplete UTF-8 can precede the correlated timeout terminal. Terminal
+  delivery has a final 250 ms limit. Cancellation alone does not fail the sink;
+  actual I/O/backpressure failure is permanent. Unconfirmed cleanup or a failed
+  sink prevents a clean terminal claim.
+
+Source owners are `native/go_runtime/toolchain_bridge.go`, `toolchain_worker.go`,
+`toolchain_worker_linux.go`, `toolchain_source_linux.go`, `toolchain_runtime.go`,
+vendored `interp/qfli_prepared.go`, and `native/toolchain/driver.cpp` with
+`process_supervisor.{h,cpp}`. Required hosted regressions are the corresponding
+Go `toolchain_*_test.go`, `process_supervisor_test.cpp`, `driver_test.py` and
+`driver_go_test.py`. Fixture-driver tests cover transport and cleanup; the
+separate real-Go suite exercises the rebuilt shared runtime, true exit, selected
+entry, streams, timeout and cancellation. Require exact-source run/job receipts.
+Hosted verification of this spec update is pending. Linux source/fixture results
+do not establish installed Android execution, Next UID or OHOS device acceptance.
+
 ## Platform Selection And Apple Integration
 
 - `lib/go_platform.dart` owns the backend mapping. Runner dispatch, profile
