@@ -1,5 +1,6 @@
 // GitHub-hosted driver integration fixture. Never packaged as the Go runtime.
 #include <cerrno>
+#include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -27,6 +28,7 @@ extern "C" char* QfliGoToolchainRun(char* config) {
   const char* selected = std::getenv("QFLI_DRIVER_FIXTURE");
   const std::string mode = selected == nullptr ? "echo" : selected;
   if (mode == "exit") { output(1, "before-real-exit"); _exit(7); }
+  if (mode == "signal") { kill(getpid(), SIGKILL); _exit(93); }
   if (mode == "error") {
     output(2, "fixture evaluation failed");
     return receipt("{\"exitCode\":1,\"kind\":\"evaluation_error\"}");

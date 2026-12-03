@@ -135,12 +135,15 @@ class DriverTests(unittest.TestCase):
 
     def test_program_exit_is_distinct_from_runtime_error(self):
         for mode, exit_code, terminal in (("exit", 7, "done"), ("error", 1, "error"),
+                                          ("signal", 137, "error"),
                                           ("invalid-receipt", 1, "error")):
             with self.subTest(mode=mode):
                 result = self.launch(mode)
                 frames = self.frames(result)
                 self.assertEqual(result.returncode, exit_code)
                 self.assertEqual(frames[-1]["event"], terminal)
+                if mode == "signal":
+                    self.assertEqual(frames[-1]["code"], "run_failed")
 
     def test_input_rejection_and_deadline(self):
         self.request["stdinPresent"] = False

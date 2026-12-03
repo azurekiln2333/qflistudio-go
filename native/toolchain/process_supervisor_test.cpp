@@ -135,6 +135,10 @@ WorkerCompletion actualExit(void*) {
   writeAll(1, "before-exit");
   _exit(7);
 }
+WorkerCompletion killedBySignal(void*) {
+  kill(getpid(), SIGKILL);
+  _exit(93);
+}
 WorkerCompletion evaluationFailure(void*) {
   writeAll(2, "invalid Go source");
   return {1, WorkerKind::EvaluationError};
@@ -148,6 +152,11 @@ void exitClassification() {
   result = run(second, failed, evaluationFailure);
   require(result.exitCode == 1 && result.error == ErrorCode::RunFailed,
           "private completion distinguishes evaluator failure");
+  Input third(""); Capture killed;
+  result = run(third, killed, killedBySignal);
+  require(result.cleanupConfirmed && result.exitCode == 137 &&
+          result.error == ErrorCode::RunFailed,
+          "signal death is observed run_failed, not program done");
 }
 WorkerCompletion inheritedGroup(void* context) {
   return {getpgrp() == *static_cast<pid_t*>(context) ? 0 : 9, WorkerKind::Completed};

@@ -381,7 +381,10 @@ ProcessResult superviseProcess(const ProcessOptions& options,
                      *reason == ErrorCode::Cancelled ? 130 : 1;
     return {code, reason, diagnostic, true, true};
   }
-  if (control == "S") return {exit, std::nullopt, {}, true, true};
+  if (control == "S") {
+    if (WIFEXITED(workerStatus)) return {exit, std::nullopt, {}, true, true};
+    return {exit, ErrorCode::RunFailed, "Worker terminated by a signal.", true, true};
+  }
   if (control.size() != 4 || control[0] != 'S' || control[1] != 'C' ||
       static_cast<unsigned char>(control[2]) >
           static_cast<unsigned char>(WorkerKind::SetupError) ||
