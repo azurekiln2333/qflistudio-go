@@ -176,6 +176,37 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/go-toolchain-request-sanitizers.log"
           "$RUNNER_TEMP/toolchain-source-checks/request-sanitizers" \
             2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-request-sanitizers.log"
+      - name: Compile and test toolchain process supervision
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/toolchain-source-checks"
+          c++ --version 2>&1 | tee "$RUNNER_TEMP/go-toolchain-supervisor.log"
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic \
+            native/toolchain/process_supervisor.cpp native/toolchain/event_stream.cpp \
+            native/toolchain/process_supervisor_test.cpp \
+            -o "$RUNNER_TEMP/toolchain-source-checks/process-supervisor-test" \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-supervisor.log"
+          "$RUNNER_TEMP/toolchain-source-checks/process-supervisor-test" \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-supervisor.log"
+      - name: Test toolchain process supervision with sanitizers
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/toolchain-source-checks"
+          c++ -std=c++17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer \
+            native/toolchain/process_supervisor.cpp native/toolchain/event_stream.cpp \
+            native/toolchain/process_supervisor_test.cpp \
+            -o "$RUNNER_TEMP/toolchain-source-checks/process-supervisor-sanitizers" \
+            2>&1 | tee "$RUNNER_TEMP/go-toolchain-supervisor-sanitizers.log"
+          "$RUNNER_TEMP/toolchain-source-checks/process-supervisor-sanitizers" \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-supervisor-sanitizers.log"
       - name: Check artifact validation regressions
         if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s tool/ci -p 'test_*.py'
