@@ -251,6 +251,52 @@ void descriptorOwnership() {
   require(result.cleanupConfirmed && result.exitCode == 0 && !result.error,
           "only assigned anchors survive fork setup");
 }
+WorkerCompletion continuousOutput(void*) {
+  const std::string bytes(4096, 'x');
+  for (;;) writeAll(1, bytes);
+}
+void stopDuringDrainStartsCleanupBeforeNextFrame() {
+  struct CleanupState {
+    int calls = 0;
+    int outputFramesBeforeCleanup = 0;
+    std::chrono::steady_clock::time_point deadline;
+  } cleanup;
+  Input input("");
+  EventWriter writer{TrustedSession{
+      "0123456789abcdef0123456789abcdef",
+      TrustedLease{"com.azurekiln.qfli.go.toolchain", "1",
+                   AndroidAbi::X86_64, std::string(64, 'a')}},
+      EventLimits{}, [&](std::string_view frame) {
+        if (frame.find("\"event\":\"stdout\"") != std::string_view::npos) {
+          if (cleanup.calls == 0) ++cleanup.outputFramesBeforeCleanup;
+          cancellation = 1;
+        }
+        return true;
+      }};
+  require(writer.accept() == WriteResult::Ok, "accept drain cancellation request");
+  ProcessOptions options;
+  options.inputFd = input.fd;
+  options.timeoutMs = 3000;
+  options.cancelled = &cancellation;
+  options.cleanupStarted = [](void* context,
+                              std::chrono::steady_clock::time_point deadline) noexcept {
+    auto& state = *static_cast<CleanupState*>(context);
+    ++state.calls;
+    state.deadline = deadline;
+  };
+  options.cleanupContext = &cleanup;
+  const auto before = std::chrono::steady_clock::now();
+  const auto result = superviseProcess(options, continuousOutput, nullptr, writer);
+  cancellation = 0;
+  require(result.cleanupConfirmed && result.exitCode == 130 &&
+          result.error == ErrorCode::Cancelled, "drain cancellation confirms cleanup");
+  require(cleanup.calls == 1, "cleanup deadline notified once");
+  require(cleanup.outputFramesBeforeCleanup == 1,
+          "cancellation checked before another drain frame");
+  require(cleanup.deadline >= before + kProcessCleanupBudget &&
+          cleanup.deadline <= std::chrono::steady_clock::now() + kProcessCleanupBudget,
+          "transport uses the shared cleanup budget");
+}
 
 }  // namespace
 
@@ -265,6 +311,7 @@ int main() {
     {"natural exit cleans child and grandchild", naturalExitCleansDescendants},
     {"timeout and cancellation", deadlinesAndCancellation},
     {"descriptor ownership", descriptorOwnership},
+    {"stop between drain frames", stopDuringDrainStartsCleanupBeforeNextFrame},
   };
   int failed = 0;
   for (const auto& test : tests) {

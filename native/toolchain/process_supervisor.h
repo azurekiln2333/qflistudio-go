@@ -4,6 +4,7 @@
 #include "event_stream.h"
 
 #include <csignal>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -24,6 +25,11 @@ struct WorkerCompletion {
   WorkerKind kind = WorkerKind::SetupError;
 };
 using WorkerEntry = WorkerCompletion (*)(void* context);
+inline constexpr auto kProcessTerminateGrace = std::chrono::seconds(2);
+inline constexpr auto kProcessCleanupBudget =
+    kProcessTerminateGrace + std::chrono::seconds(3);
+using CleanupStarted = void (*)(void* context,
+                               std::chrono::steady_clock::time_point deadline) noexcept;
 
 struct ProcessOptions {
   int inputFd = 0;
@@ -36,6 +42,10 @@ struct ProcessOptions {
   std::vector<int> preservedFds;
   // Signal handlers may only set this flag. The parent owns the stop sequence.
   const volatile std::sig_atomic_t* cancelled = nullptr;
+  // Parent-only notification, once at the first stop/natural child completion.
+  // It updates transport's cleanup deadline without extending execution time.
+  CleanupStarted cleanupStarted = nullptr;
+  void* cleanupContext = nullptr;
 };
 
 struct ProcessResult {

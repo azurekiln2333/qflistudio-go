@@ -167,6 +167,18 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(self.frames(result)[-1]["event"], "error")
         self.assertNotEqual(result.returncode, 0)
 
+    def test_timeout_drains_incomplete_utf8_before_terminal(self):
+        self.request["timeoutMs"] = 1000
+        result = self.launch("timeout-incomplete-utf8")
+        frames = self.frames(result)
+        self.assertEqual(result.returncode, 124)
+        self.assertEqual(frames[-1]["event"], "error")
+        self.assertEqual(frames[-1]["code"], "timeout")
+        self.assertEqual("".join(item["text"] for item in frames if item["event"] == "stdout"),
+                         "\ufffd")
+        self.assertEqual("".join(item["text"] for item in frames if item["event"] == "stderr"),
+                         "\ufffd")
+
     def test_signal_cancellation_is_correlated_after_cleanup(self):
         self.write_request()
         process = subprocess.Popen(

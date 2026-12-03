@@ -35,6 +35,11 @@ extern "C" char* QfliGoToolchainRun(char* config) {
   }
   if (mode == "invalid-receipt") return receipt("{\"exitCode\":0,\"kind\":\"other\"}");
   if (mode == "hang") { for (;;) pause(); }
+  if (mode == "timeout-incomplete-utf8") {
+    output(1, "\xe2");
+    output(2, "\xf0\x9f");
+    for (;;) pause();
+  }
   if (mode == "cancel-with-output") {
     // Keep both pipes readable after the parent receives cancellation. The
     // supervisor must terminate us, drain them, then emit its correlated error.

@@ -21,8 +21,6 @@ namespace qfli::toolchain {
 namespace {
 using Clock = std::chrono::steady_clock;
 using Time = Clock::time_point;
-constexpr auto kGrace = std::chrono::seconds(2);
-constexpr auto kFinalWait = std::chrono::seconds(3);
 
 class Fd {
  public:
@@ -273,9 +271,17 @@ ProcessResult superviseProcess(const ProcessOptions& options,
   std::optional<ErrorCode> reason;
   std::string_view diagnostic;
   auto stop = [&](std::optional<ErrorCode> code, std::string_view message) {
-    if (!stopping) stopping = Clock::now();
+    if (!stopping) {
+      stopping = Clock::now();
+      if (options.cleanupStarted != nullptr)
+        options.cleanupStarted(options.cleanupContext, *stopping + kProcessCleanupBudget);
+    }
     if (code && !reason) { reason = code; diagnostic = message; }
     input.write.reset();
+  };
+  auto checkStop = [&]() {
+    if (cancelled(options)) stop(ErrorCode::Cancelled, "Run cancelled.");
+    if (Clock::now() >= deadline) stop(ErrorCode::Timeout, "Run deadline exceeded.");
   };
   auto writerResult = [&](WriteResult value) {
     if (value == WriteResult::Ok) return;
@@ -285,16 +291,24 @@ ProcessResult superviseProcess(const ProcessOptions& options,
   };
   auto drain = [&](Fd& fd, ProgramStream stream) {
     if (fd.get() < 0) return;
-    // Bound each turn so a continuous producer cannot starve deadline/reaping.
-    for (int turn = 0; turn != 16; ++turn) {
-      const ssize_t size = read(fd.get(), bytes.data(), bytes.size());
+    const bool alreadyStopping = stopping.has_value();
+    checkStop();
+    // Return to child signaling immediately when a write crossed the execution
+    // deadline. A cleanup deadline never renews on later drain calls.
+    if ((!alreadyStopping && stopping) ||
+        (stopping && Clock::now() >= *stopping + kProcessCleanupBudget)) return;
+    // One small read per stream/loop bounds time before the next kill/reap pass.
+    // Invalid UTF-8 expands by at most 3x, so 1024 input bytes plus a pending
+    // scalar still fit one 4096-byte event and one bounded sink call.
+    {
+      const ssize_t size = read(fd.get(), bytes.data(), 1024);
       if (size > 0) {
         if (!events.ioFailed() && !events.transportExhausted())
           writerResult(events.feed(stream, std::string_view(bytes.data(),
                                     static_cast<std::size_t>(size))));
-        continue;
+        return;
       }
-      if (size < 0 && errno == EINTR) continue;
+      if (size < 0 && errno == EINTR) return;
       if (size < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return;
       if (size < 0) stop(ErrorCode::Internal, "Cannot drain worker output.");
       fd.reset();
@@ -305,8 +319,7 @@ ProcessResult superviseProcess(const ProcessOptions& options,
   };
 
   for (;;) {
-    if (cancelled(options)) stop(ErrorCode::Cancelled, "Run cancelled.");
-    if (Clock::now() >= deadline) stop(ErrorCode::Timeout, "Run deadline exceeded.");
+    checkStop();
     if (!children(owned)) {
       inspectionFailed = true;
       stop(ErrorCode::Internal, "Cannot inspect owned children.");
@@ -326,7 +339,7 @@ ProcessResult superviseProcess(const ProcessOptions& options,
           stop(std::nullopt, {});  // Natural completion also cleans descendants.
         }
       } else if (reaped == 0 && stopping) {
-        const int signal = Clock::now() - *stopping >= kGrace ? SIGKILL : SIGTERM;
+        const int signal = Clock::now() - *stopping >= kProcessTerminateGrace ? SIGKILL : SIGTERM;
         if (kill(pid, signal) != 0 && errno != ESRCH) {
           inspectionFailed = true;
           stop(ErrorCode::Internal, "Cannot signal an owned child.");
@@ -336,8 +349,15 @@ ProcessResult superviseProcess(const ProcessOptions& options,
         stop(ErrorCode::Internal, "Cannot reap an owned child.");
       }
     }
+    const bool stopWasSignalled = stopping.has_value();
     drain(output.read, ProgramStream::Stdout);
+    // Output delivery may have crossed a deadline or observed cancellation.
+    // Give the next loop's signal/reap pass priority over another stream write.
+    checkStop();
+    if (!stopWasSignalled && stopping) continue;
     drain(error.read, ProgramStream::Stderr);
+    checkStop();
+    if (!stopWasSignalled && stopping) continue;
     if (status.read.get() >= 0) {
       const ssize_t size = read(status.read.get(), bytes.data(), bytes.size());
       if (size > 0) {
@@ -364,14 +384,14 @@ ProcessResult superviseProcess(const ProcessOptions& options,
     const bool drained = output.read.get() < 0 && error.read.get() < 0 &&
                          status.read.get() < 0;
     if (workerReaped && childrenEmpty && drained) break;
-    if (stopping && Clock::now() - *stopping >= kGrace + kFinalWait) {
+    if (stopping && Clock::now() - *stopping >= kProcessCleanupBudget) {
       restore.safe = false;
       return {1, ErrorCode::Internal, "Worker cleanup is unconfirmed.", false, true};
     }
     std::array<pollfd, 4> pending{{
       {output.read.get(), POLLIN, 0}, {error.read.get(), POLLIN, 0},
       {status.read.get(), POLLIN, 0}, {input.write.get(), POLLOUT, 0}}};
-    const Time next = stopping ? *stopping + kGrace + kFinalWait : deadline;
+    const Time next = stopping ? *stopping + kProcessCleanupBudget : deadline;
     if (poll(pending.data(), pending.size(), milliseconds(next)) < 0 && errno != EINTR)
       stop(ErrorCode::Internal, "Cannot wait for worker pipes.");
   }

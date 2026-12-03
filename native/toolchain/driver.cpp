@@ -44,6 +44,7 @@ class ProtocolSink {
     if (flags_ >= 0) fcntl(STDOUT_FILENO, F_SETFL, flags_);
   }
   void setDeadline(Time deadline) { deadline_ = deadline; }
+  void beginCleanup(Time deadline) { deadline_ = std::min(deadline_, deadline); }
   void beginTerminal() {
     deadline_ = Clock::now() + std::chrono::milliseconds(250);
   }
@@ -284,7 +285,9 @@ int runDriver(int argc, char** argv) {
   if (!validation.request) return terminalError(validation.code, validation.diagnostic, 1);
   auto& request = *validation.request;
   const Time deadline = started + std::chrono::milliseconds(request.timeoutMs);
-  sink.setDeadline(deadline);
+  // Execution stops at deadline; delivering its drained output/terminal has
+  // the supervisor's bounded cleanup window, not a fresh execution budget.
+  sink.setDeadline(deadline + kProcessCleanupBudget);
   if (stopRequested != 0) return terminalError(ErrorCode::Cancelled, "Run cancelled.", 130);
   auto config = workerConfig(request);
   if (config.size() > 65536)
@@ -301,6 +304,10 @@ int runDriver(int argc, char** argv) {
   options.preservedFds = {request.projectDirectory.get(), request.entryFile.get(),
                           request.outputDirectory.get()};
   options.cancelled = &stopRequested;
+  options.cleanupStarted = [](void* context, Time cleanupDeadline) noexcept {
+    static_cast<ProtocolSink*>(context)->beginCleanup(cleanupDeadline);
+  };
+  options.cleanupContext = &sink;
   const auto result = superviseProcess(options, runRuntime, &config, events);
   if (!result.cleanupConfirmed || events.ioFailed()) return 1;
   if (result.error) return terminalError(*result.error, result.diagnostic, result.exitCode);
