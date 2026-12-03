@@ -625,6 +625,25 @@ class ApplicationPackageTests(unittest.TestCase):
         self.assertGreaterEqual(native.count("set -o pipefail"), 4)
         self.assertIn('collect_native.py stage --platform "$TARGET"', native)
 
+        source_check_match = re.search(
+            r"(?ms)^  toolchain-android-source-check:\n(.*?)(?=^  \S|\Z)", app)
+        self.assertIsNotNone(source_check_match, "App packages must check Android toolchain sources")
+        source_check = source_check_match.group(1)
+        self.assertIn("needs: native", source_check)
+        self.assertIn("runs-on: ubuntu-24.04", source_check)
+
+        app_gate_match = re.search(r"(?ms)^  all-success:\n(.*?)(?=^  \S|\Z)", app)
+        self.assertIsNotNone(app_gate_match, "App packages must have an all-success job")
+        app_gate = app_gate_match.group(1)
+        self.assertIn("needs: [native, package, toolchain-android-source-check]", app_gate)
+        self.assertIn("NATIVE_RESULT: ${{ needs.native.result }}", app_gate)
+        self.assertIn("PACKAGE_RESULT: ${{ needs.package.result }}", app_gate)
+        self.assertIn(
+            "TOOLCHAIN_RESULT: ${{ needs.toolchain-android-source-check.result }}", app_gate)
+        self.assertIn('test "$NATIVE_RESULT" = success', app_gate)
+        self.assertIn('test "$PACKAGE_RESULT" = success', app_gate)
+        self.assertIn('test "$TOOLCHAIN_RESULT" = success', app_gate)
+
     def test_release_descriptor_matches_the_exact_flat_mobile_upload_contract(self):
         descriptor = json.loads((ci.ROOT / ".github/release-artifacts.json").read_text(encoding="utf-8"))
         self.assertEqual(descriptor, {
