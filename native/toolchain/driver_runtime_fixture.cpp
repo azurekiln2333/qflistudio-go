@@ -35,6 +35,17 @@ extern "C" char* QfliGoToolchainRun(char* config) {
   }
   if (mode == "invalid-receipt") return receipt("{\"exitCode\":0,\"kind\":\"other\"}");
   if (mode == "hang") { for (;;) pause(); }
+  if (mode == "cancel-with-output") {
+    // Keep both pipes readable after the parent receives cancellation. The
+    // supervisor must terminate us, drain them, then emit its correlated error.
+    signal(SIGTERM, SIG_IGN);
+    output(1, "stdout-before-cancel");
+    output(2, "stderr-before-cancel");
+    kill(getppid(), SIGTERM);
+    output(1, "stdout-after-cancel");
+    output(2, "stderr-after-cancel");
+    for (;;) pause();
+  }
   if (mode == "flood") {
     const std::string bytes(4096, 'x');
     for (;;) output(1, bytes);

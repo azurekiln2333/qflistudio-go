@@ -45,7 +45,6 @@ class ProtocolSink {
   }
   void setDeadline(Time deadline) { deadline_ = deadline; }
   void beginTerminal() {
-    terminal_ = true;
     deadline_ = Clock::now() + std::chrono::milliseconds(250);
   }
   bool write(std::string_view frame) {
@@ -55,7 +54,9 @@ class ProtocolSink {
     const Time deadline = std::min(deadline_, Clock::now() +
                                              std::chrono::milliseconds(250));
     while (!frame.empty()) {
-      if ((!terminal_ && stopRequested != 0) || Clock::now() >= deadline) {
+      // Cancellation belongs to the supervisor. It must not poison the sink:
+      // accepted and drained program output still precede a correlated terminal.
+      if (Clock::now() >= deadline) {
         failed_ = true; return false;
       }
       const ssize_t count = ::write(STDOUT_FILENO, frame.data(), frame.size());
@@ -74,7 +75,6 @@ class ProtocolSink {
   int flags_ = -1;
   bool ready_ = false;
   bool failed_ = false;
-  bool terminal_ = false;
 };
 
 int rejectUntrusted() {

@@ -4,10 +4,12 @@ import json
 import os
 from pathlib import Path
 import platform
+import selectors
 import shutil
 import signal
 import subprocess
 import tempfile
+import time
 import unittest
 
 
@@ -188,6 +190,75 @@ class DriverTests(unittest.TestCase):
             if process.poll() is None:
                 process.kill()
                 process.wait(timeout=3)
+
+    def test_cancellation_before_acceptance_preserves_correlation(self):
+        self.write_request()
+        read_fd, write_fd = os.pipe()
+        os.set_blocking(write_fd, False)
+        padding = bytearray()
+        while True:
+            try:
+                count = os.write(write_fd, b"p" * 4096)
+                padding.extend(b"p" * count)
+            except BlockingIOError:
+                break
+        process = subprocess.Popen(
+            [str(self.driver), "--qfli-request", str(self.request_file)],
+            stdin=subprocess.PIPE, stdout=write_fd, stderr=subprocess.PIPE,
+            cwd=self.root, env={**os.environ, "QFLI_DRIVER_FIXTURE": "hang"})
+        os.close(write_fd)
+        try:
+            process.stdin.close()
+            # Wait for the driver's own SIGINT/SIGTERM handlers, not a timing
+            # guess. Its accepted write cannot finish in the full stdout pipe.
+            deadline = time.monotonic() + 3
+            handled = (1 << (signal.SIGINT - 1)) | (1 << (signal.SIGTERM - 1))
+            while True:
+                status = Path(f"/proc/{process.pid}/status").read_text()
+                caught = next(line.split()[1] for line in status.splitlines()
+                              if line.startswith("SigCgt:"))
+                if int(caught, 16) & handled == handled:
+                    break
+                self.assertLess(time.monotonic(), deadline, "driver handlers not installed")
+                time.sleep(0.001)
+            process.send_signal(signal.SIGTERM)
+            received = bytearray()
+            with selectors.DefaultSelector() as ready:
+                ready.register(read_fd, selectors.EVENT_READ)
+                while True:
+                    self.assertTrue(ready.select(timeout=5), "cancelled driver did not drain/exit")
+                    chunk = os.read(read_fd, 65536)
+                    if not chunk:
+                        break
+                    received.extend(chunk)
+            self.assertEqual(received[:len(padding)], padding)
+            process.wait(timeout=3)
+            frames = self.frames(subprocess.CompletedProcess(
+                process.args, process.returncode, bytes(received[len(padding):]),
+                process.stderr.read()))
+            self.assertEqual([item["event"] for item in frames], ["accepted", "error"])
+            self.assertEqual(frames[-1]["code"], "cancelled")
+            self.assertEqual(process.returncode, 130)
+        finally:
+            os.close(read_fd)
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=3)
+            process.stderr.close()
+
+    def test_cancellation_drains_both_streams_before_terminal(self):
+        # The fixture ignores TERM so the parent exercises its bounded KILL,
+        # reap and drain path while both streams still contain program bytes.
+        self.request["timeoutMs"] = 6000
+        result = self.launch("cancel-with-output")
+        frames = self.frames(result)
+        self.assertEqual(result.returncode, 130)
+        self.assertEqual(frames[-1]["event"], "error")
+        self.assertEqual(frames[-1]["code"], "cancelled")
+        self.assertEqual("".join(item["text"] for item in frames if item["event"] == "stdout"),
+                         "stdout-before-cancelstdout-after-cancel")
+        self.assertEqual("".join(item["text"] for item in frames if item["event"] == "stderr"),
+                         "stderr-before-cancelstderr-after-cancel")
 
     def test_stdout_backpressure_does_not_block_cleanup(self):
         self.write_request()
