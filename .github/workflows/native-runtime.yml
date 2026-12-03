@@ -207,6 +207,26 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/go-toolchain-supervisor-sanitizers.log"
           "$RUNNER_TEMP/toolchain-source-checks/process-supervisor-sanitizers" \
             2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-supervisor-sanitizers.log"
+      - name: Compile and test the toolchain driver process
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/toolchain-source-checks/driver-fixture"
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fPIE -pie \
+            native/toolchain/driver.cpp native/toolchain/request.cpp \
+            native/toolchain/event_stream.cpp native/toolchain/process_supervisor.cpp \
+            -ldl -o "$RUNNER_TEMP/libqfli_toolchain.so" \
+            2>&1 | tee "$RUNNER_TEMP/go-toolchain-driver.log"
+          # Private test ABI only: separate from every application/native package.
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -shared -fPIC \
+            native/toolchain/driver_runtime_fixture.cpp \
+            -o "$RUNNER_TEMP/toolchain-source-checks/driver-fixture/libqfli_go_runtime.so" \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-driver.log"
+          QFLI_TOOLCHAIN_DRIVER="$RUNNER_TEMP/libqfli_toolchain.so" \
+          QFLI_TOOLCHAIN_FIXTURE_RUNTIME="$RUNNER_TEMP/toolchain-source-checks/driver-fixture/libqfli_go_runtime.so" \
+            python3 -B native/toolchain/driver_test.py -v \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-driver.log"
       - name: Check artifact validation regressions
         if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s tool/ci -p 'test_*.py'
