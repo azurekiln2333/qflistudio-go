@@ -295,6 +295,72 @@ class ApkZipTests(unittest.TestCase):
                 self.inspect(self.make_apk(extra=extra))
 
 
+class DebugSigningTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory(
+            prefix="qfli-toolchain-signing-", dir=os.environ.get("RUNNER_TEMP"))
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.output = self.root / "package"
+        self.output.mkdir()
+        self.reports = self.output / "reports"
+
+    def test_creates_debug_keystore_under_runner_temp(self) -> None:
+        def create_key(command, logfile, *, timeout):
+            self.assertEqual(command[0], "/usr/bin/keytool")
+            self.assertEqual(timeout, 120)
+            keystore = Path(command[command.index("-keystore") + 1])
+            keystore.write_bytes(b"hosted debug key fixture")
+            return ""
+
+        with mock.patch.object(package.shutil, "which", return_value="/usr/bin/keytool"), \
+                mock.patch.object(package, "run_logged", side_effect=create_key) as run:
+            keystore = package.create_debug_keystore(self.output, self.reports, self.root)
+
+        self.assertEqual(keystore, self.output / "signing/debug.keystore")
+        self.assertTrue(keystore.is_relative_to(self.root))
+        self.assertTrue(keystore.is_file())
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("-alias") + 1], "androiddebugkey")
+        self.assertEqual(command[command.index("-storepass") + 1], "android")
+        self.assertEqual(command[command.index("-keypass") + 1], "android")
+
+    def test_verifies_apk_against_the_explicit_keystore_path(self) -> None:
+        keystore = self.output / "signing/debug.keystore"
+        keystore.parent.mkdir()
+        keystore.write_bytes(b"hosted debug key fixture")
+        fingerprint = "A1" * 32
+        keytool_fingerprint = ":".join(fingerprint[index:index + 2]
+                                          for index in range(0, len(fingerprint), 2))
+        commands = []
+
+        def command_output(command, logfile, *, timeout):
+            commands.append(command)
+            if command[0] == "apksigner":
+                return f"Signer #1 certificate SHA-256 digest: {fingerprint}\n"
+            return f"    SHA256: {keytool_fingerprint}\n"
+
+        with mock.patch.object(package.shutil, "which", return_value="/usr/bin/keytool"), \
+                mock.patch.object(package, "run_logged", side_effect=command_output):
+            result = package.verify_debug_signature(
+                self.output / "fixture.apk", Path("apksigner"), keystore, self.reports)
+
+        self.assertEqual(result, {"state": "debug", "certificateSha256": fingerprint.lower()})
+        self.assertIn(str(self.output / "fixture.apk"), commands[0])
+        self.assertEqual(commands[1][commands[1].index("-keystore") + 1], str(keystore))
+        self.assertEqual(commands[1][commands[1].index("-alias") + 1], "androiddebugkey")
+
+    def test_requires_the_created_keystore_and_keytool(self) -> None:
+        with mock.patch.object(package.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "keytool is unavailable"):
+                package.create_debug_keystore(self.output, self.reports, self.root)
+
+        with self.assertRaisesRegex(ValueError, "keystore is missing or invalid"):
+            package.verify_debug_signature(
+                self.output / "fixture.apk", Path("apksigner"),
+                self.output / "signing/debug.keystore", self.reports)
+
+
 class PrepareTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory(

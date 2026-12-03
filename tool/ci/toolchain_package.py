@@ -44,6 +44,9 @@ EXPECTED_METADATA = {
 NATIVE_ASSET_PREFIX = "assets/"
 NATIVE_ZIP_PREFIX = "lib/"
 DIAGNOSTIC_OUTPUT_LIMIT = 8192
+DEBUG_KEYSTORE_PASSWORD = "android"
+DEBUG_KEY_ALIAS = "androiddebugkey"
+DEBUG_KEY_DNAME = "CN=Android Debug,O=Android,C=US"
 
 
 def require(condition: bool, message: str) -> None:
@@ -495,11 +498,13 @@ def inspect_apk(args: argparse.Namespace) -> None:
     version = run_logged([str(gradle), "--version"], report_dir / "gradle-version.log", timeout=120)
     require(re.search(r"(?m)^Gradle 8\.14(?:\s|$)", version) is not None,
             "Standalone extension build requires Gradle 8.14.")
+    signing_keystore = create_debug_keystore(output, report_dir, runner_temp)
     build_root = output / "gradle"
     require(not build_root.exists(), "Gradle output directory must be new.")
     command = [str(gradle), "--no-daemon", "--stacktrace", "--project-dir",
                str(ROOT / "android/toolchain"),
                f"-PqfliToolchainInputs={stage}", f"-PqfliToolchainBuildDir={build_root}",
+               f"-PqfliToolchainDebugKeystore={signing_keystore}",
                ":assembleRelease"]
     run_logged(command, report_dir / "gradle-build.log", timeout=3600)
 
@@ -521,7 +526,7 @@ def inspect_apk(args: argparse.Namespace) -> None:
     run_logged([str(zipalign), "-c", "-P", "16", "-v", "4", str(apk)],
                report_dir / "zipalign.log", timeout=180)
     apksigner = build_tool("apksigner", args.build_tools_version)
-    signing = verify_debug_signature(apk, apksigner, report_dir)
+    signing = verify_debug_signature(apk, apksigner, signing_keystore, report_dir)
 
     package_dir = output / "source-checks"
     package_dir.mkdir(parents=True, exist_ok=False)
@@ -547,19 +552,37 @@ def inspect_apk(args: argparse.Namespace) -> None:
     (output / "inspection.json").write_bytes(canonical_json(report) + b"\n")
 
 
-def verify_debug_signature(apk: Path, apksigner: Path, reports: Path) -> dict[str, str]:
+def create_debug_keystore(output: Path, reports: Path, runner_temp: Path) -> Path:
+    signing_directory = runner_path(output / "signing", runner_temp, "Signing directory")
+    keystore = runner_path(signing_directory / "debug.keystore", runner_temp, "Debug keystore")
+    require(not signing_directory.exists(), "Signing directory must be new.")
+    keytool = shutil.which("keytool")
+    require(keytool, "Java keytool is unavailable to create the hosted debug keystore.")
+    signing_directory.mkdir(parents=True, exist_ok=False)
+    run_logged([
+        keytool, "-genkeypair", "-noprompt", "-keystore", str(keystore),
+        "-storepass", DEBUG_KEYSTORE_PASSWORD, "-alias", DEBUG_KEY_ALIAS,
+        "-keypass", DEBUG_KEYSTORE_PASSWORD, "-dname", DEBUG_KEY_DNAME,
+        "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
+    ], reports / "debug-keystore-create.log", timeout=120)
+    require(keystore.is_file() and not keystore.is_symlink(),
+            "Hosted debug keystore was not created as a regular file.")
+    return keystore
+
+
+def verify_debug_signature(apk: Path, apksigner: Path, keystore: Path,
+                           reports: Path) -> dict[str, str]:
+    require(keystore.is_file() and not keystore.is_symlink(),
+            "Hosted debug keystore is missing or invalid.")
     signer_output = run_logged([str(apksigner), "verify", "--verbose", "--print-certs", str(apk)],
                                reports / "apksigner-verify.log", timeout=180)
     fingerprints = re.findall(r"(?m)^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})$",
                               signer_output)
     require(len(fingerprints) == 1, "APK must have one verifiable debug signer.")
-    debug_keystore = Path.home() / ".android/debug.keystore"
-    require(debug_keystore.is_file() and not debug_keystore.is_symlink(),
-            "Gradle debug keystore is missing.")
     keytool = shutil.which("keytool")
     require(keytool, "Java keytool is unavailable for debug signer verification.")
-    key_output = run_logged([keytool, "-list", "-v", "-keystore", str(debug_keystore),
-                             "-storepass", "android", "-alias", "androiddebugkey"],
+    key_output = run_logged([keytool, "-list", "-v", "-keystore", str(keystore),
+                             "-storepass", DEBUG_KEYSTORE_PASSWORD, "-alias", DEBUG_KEY_ALIAS],
                             reports / "debug-keystore-certificate.log", timeout=120)
     key_fingerprints = re.findall(r"(?m)^\s*SHA256:\s*((?:[0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2})\s*$",
                                   key_output)

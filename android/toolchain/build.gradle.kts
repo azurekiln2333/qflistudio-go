@@ -13,6 +13,8 @@ val qfliToolchainInputs = providers.gradleProperty("qfliToolchainInputs").orNull
     ?: error("Pass -PqfliToolchainInputs with the validated staging directory.")
 val qfliToolchainBuildDir = providers.gradleProperty("qfliToolchainBuildDir").orNull
     ?: error("Pass -PqfliToolchainBuildDir with a runner-temporary build directory.")
+val qfliToolchainDebugKeystore = providers.gradleProperty("qfliToolchainDebugKeystore").orNull
+    ?: error("Pass -PqfliToolchainDebugKeystore with the hosted debug keystore.")
 
 layout.buildDirectory.set(file(qfliToolchainBuildDir))
 
@@ -59,6 +61,13 @@ android {
             // producer artifact. That producer already strips unneeded symbols.
             keepDebugSymbols += setOf("**/libqfli_toolchain.so", "**/libqfli_go_runtime.so")
         }
+    }
+
+    signingConfigs.getByName("debug").apply {
+        storeFile = file(qfliToolchainDebugKeystore)
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
     }
 
     sourceSets {
