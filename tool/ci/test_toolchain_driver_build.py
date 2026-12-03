@@ -91,6 +91,12 @@ class ToolchainDriverBuildTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
         self.assertFalse(self.log.exists())
 
+    def test_crlf_version_record_is_accepted(self) -> None:
+        (self.bin.parent / "AndroidVersion.txt").write_bytes(b"19.0.1\r\nbased on fixture\r\n")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.output / "SHA256SUMS").is_file())
+
     def test_version_mismatch_rejects_before_output(self) -> None:
         (self.bin.parent / "AndroidVersion.txt").write_text("20.0.0\n", encoding="utf-8")
         self.assertNotEqual(self.invoke().returncode, 0)

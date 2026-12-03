@@ -51,7 +51,7 @@ for executable in "$compiler" "$stripper"; do
 done
 compiler_version="$("$compiler" --version)"
 stripper_version="$("$stripper" --version)"
-recorded_version="$(sed -n '1s/\r$//p' "$toolchain/AndroidVersion.txt")"
+recorded_version="$(sed -n '1{s/\r$//;p;}' "$toolchain/AndroidVersion.txt")"
 [[ "$recorded_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
   fail 'NDK compiler version record is invalid.'
 compiler_semver="$(printf '%s\n' "$compiler_version" | sed -nE 's/^.*clang version ([^[:space:]]+).*$/\1/p')"
