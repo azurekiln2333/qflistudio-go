@@ -655,6 +655,12 @@ class ApplicationPackageTests(unittest.TestCase):
                 "files": ["*.apk"],
                 "applicationId": "com.azurekiln.qfli.goshift",
             },
+            "androidToolchain": {
+                "workflow": "app-packages.yml",
+                "artifact": "qfli-toolchain-go-android",
+                "files": ["packages/qfli-toolchain-go-*-android-arm64-x64.apk"],
+                "applicationId": "com.azurekiln.qfli.go.toolchain",
+            },
             "ohos": {
                 "workflow": "app-packages.yml",
                 "artifact": "qfli-go-ohos-*",
