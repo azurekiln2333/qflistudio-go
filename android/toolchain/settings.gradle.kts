@@ -1,7 +1,7 @@
 // Standalone Gradle build for the Go cross-app toolchain extension.
 //
-// Build it with the repository wrapper and this project directory:
-//   android/gradlew --project-dir android/toolchain :assembleRelease
+// The hosted source-check job installs Gradle 8.14 and builds this project with
+// runner-temporary qfliToolchainInputs and qfliToolchainBuildDir properties.
 // The build never loads the Flutter plugin loader, so it needs no Flutter SDK,
 // no `local.properties` and no Flutter Gradle plugin.
 pluginManagement {

@@ -7,6 +7,15 @@ plugins {
     id("com.android.application")
 }
 
+// Package checks stage all inputs under the hosted runner's temporary folder.
+// The module cannot build from mutable source-tree JNI or assets directories.
+val qfliToolchainInputs = providers.gradleProperty("qfliToolchainInputs").orNull
+    ?: error("Pass -PqfliToolchainInputs with the validated staging directory.")
+val qfliToolchainBuildDir = providers.gradleProperty("qfliToolchainBuildDir").orNull
+    ?: error("Pass -PqfliToolchainBuildDir with a runner-temporary build directory.")
+
+layout.buildDirectory.set(file(qfliToolchainBuildDir))
+
 android {
     namespace = "com.azurekiln.qfli.go.toolchain"
     compileSdk = 36
@@ -46,6 +55,16 @@ android {
             // The installer must extract both native payloads so Next can start
             // the driver from the extension's native directory.
             useLegacyPackaging = true
+            // Preserve the exact runtime bytes validated against the native
+            // producer artifact. That producer already strips unneeded symbols.
+            keepDebugSymbols += setOf("**/libqfli_toolchain.so", "**/libqfli_go_runtime.so")
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            jniLibs.setSrcDirs(listOf(file("$qfliToolchainInputs/jniLibs")))
+            assets.setSrcDirs(listOf(file("$qfliToolchainInputs/assets")))
         }
     }
 
