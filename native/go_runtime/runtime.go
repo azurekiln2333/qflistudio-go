@@ -67,6 +67,15 @@ func (source projectSourceFS) Open(name string) (fs.File, error) {
 	return nil, fs.ErrNotExist
 }
 
+// Preserve the rooted loader's bounded ReadFile implementation when provided.
+func (source projectSourceFS) ReadFile(name string) ([]byte, error) {
+	root := source.rootPath(name)
+	if root == "" {
+		return nil, fs.ErrNotExist
+	}
+	return fs.ReadFile(source.root, root)
+}
+
 // ReadDir satisfies fs.ReadDirFS, which io/fs.ReadDir prefers over Open. It
 // hides only competing top-level main files in the selected entry directory so
 // Yaegi's directory import compiles the selected entry with every other helper,
@@ -153,10 +162,10 @@ func parseFileFactsSource(path string, source interface{}) (fileFacts, error) {
 // competing main, which is still another program. Unidentified files and helpers
 // stay in the normal interpreter view for build filtering and diagnostics.
 func competingMainFiles(dir, entryName string) ([]string, error) {
-	return competingMainFilesFromFS(os.DirFS(dir), ".", dir, entryName)
+	return competingMainFilesFromFS(os.DirFS(dir), ".", dir, entryName, false)
 }
 
-func competingMainFilesFromFS(source fs.FS, directory, physicalDirectory, entryName string) ([]string, error) {
+func competingMainFilesFromFS(source fs.FS, directory, physicalDirectory, entryName string, strict bool) ([]string, error) {
 	entries, err := fs.ReadDir(source, directory)
 	if err != nil {
 		return nil, err
@@ -175,6 +184,9 @@ func competingMainFilesFromFS(source fs.FS, directory, physicalDirectory, entryN
 		}
 		data, err := fs.ReadFile(source, path.Join(directory, name))
 		if err != nil {
+			if strict {
+				return nil, err
+			}
 			// Retain unreadable helpers so package loading reports the error.
 			continue
 		}
@@ -223,8 +235,10 @@ func runGoWithOptions(ctx context.Context, projectPath, entryFile string, option
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 		return runResult{Stderr: "entry file is outside the project", ExitCode: 127}
 	}
-	if _, err := os.Stat(entry); err != nil {
-		return runResult{Stderr: err.Error(), ExitCode: 127}
+	if options == nil {
+		if _, err := os.Stat(entry); err != nil {
+			return runResult{Stderr: err.Error(), ExitCode: 127}
+		}
 	}
 
 	entryDirectory := filepath.Dir(entry)
@@ -277,7 +291,7 @@ func runGoWithOptions(ctx context.Context, projectPath, entryFile string, option
 	}()
 
 	excluded := make(map[string]bool)
-	competing, err := competingMainFilesFromFS(source, packagePath, entryDirectory, filepath.Base(entry))
+	competing, err := competingMainFilesFromFS(source, packagePath, entryDirectory, filepath.Base(entry), options != nil)
 	if err != nil {
 		fmt.Fprintln(diagnostics, err)
 		return runResult{ExitCode: 1}
