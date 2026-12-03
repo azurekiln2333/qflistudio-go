@@ -14,7 +14,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
-from typing import Any
+from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tool"))
@@ -43,6 +43,7 @@ EXPECTED_METADATA = {
 }
 NATIVE_ASSET_PREFIX = "assets/"
 NATIVE_ZIP_PREFIX = "lib/"
+DIAGNOSTIC_OUTPUT_LIMIT = 8192
 
 
 def require(condition: bool, message: str) -> None:
@@ -284,6 +285,14 @@ def apkanalyzer_path(sdk: Path) -> Path:
     return path
 
 
+def bounded_output(value: str, limit: int = DIAGNOSTIC_OUTPUT_LIMIT) -> str:
+    encoded = value.encode("utf-8", "replace")
+    if len(encoded) <= limit:
+        return value
+    prefix = encoded[:limit].decode("utf-8", "ignore")
+    return prefix + f"\n...[output truncated at {limit} bytes]\n"
+
+
 def run_logged(command: list[str], logfile: Path, *, timeout: int = 1800) -> str:
     logfile.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -291,9 +300,16 @@ def run_logged(command: list[str], logfile: Path, *, timeout: int = 1800) -> str
                                    stderr=subprocess.STDOUT, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         logfile.write_text(str(error) + "\n", encoding="utf-8")
+        print(f"Command could not complete: {Path(command[0]).name}: {error}",
+              file=sys.stderr)
         raise ValueError(f"Command could not complete: {Path(command[0]).name}.") from error
     logfile.write_text(completed.stdout, encoding="utf-8")
     if completed.returncode:
+        print(
+            f"Command failed ({completed.returncode}): {Path(command[0]).name}; output:\n"
+            + bounded_output(completed.stdout),
+            file=sys.stderr,
+        )
         raise ValueError(f"Command failed ({completed.returncode}): {Path(command[0]).name}; see {logfile.name}.")
     return completed.stdout
 
@@ -351,7 +367,8 @@ def _safe_zip_names(names: list[str]) -> None:
 
 
 def inspect_apk_zip(apk: Path, capability_bytes: bytes, manifest_bytes: bytes,
-                    standalone_runtimes: dict[str, bytes], ndk: Path) -> dict[str, Any]:
+                    standalone_runtimes: dict[str, bytes], ndk: Path,
+                    dex_diagnostic: Callable[[Path, list[str]], Any] | None = None) -> dict[str, Any]:
     with zipfile.ZipFile(apk) as archive:
         infos = archive.infolist()
         names = [item.filename for item in infos]
@@ -360,6 +377,8 @@ def inspect_apk_zip(apk: Path, capability_bytes: bytes, manifest_bytes: bytes,
         require(bad is None, f"APK ZIP CRC check failed at {bad}.")
         dex = [name for name in names if not name.endswith("/")
                and re.fullmatch(r"classes(?:[0-9]+)?\.dex", PurePosixPath(name).name)]
+        if dex and dex_diagnostic is not None:
+            dex_diagnostic(apk, dex)
         require(not dex, f"Pure native extension APK contains Dex files: {dex}.")
 
         expected_native = {
@@ -395,6 +414,39 @@ def inspect_apk_zip(apk: Path, capability_bytes: bytes, manifest_bytes: bytes,
         return {"native": native_report, "api29SysrootDependencies": dependencies,
                 "dex": dex, "nativeMembers": sorted(actual_native),
                 "assets": sorted(actual_assets), "zipMembers": len(names)}
+
+
+def diagnose_apk_dex(apk: Path, dex: list[str], analyzer: Path, reports: Path) -> dict[str, Any]:
+    reports.mkdir(parents=True, exist_ok=True)
+    logfile = reports / "apkanalyzer-dex-packages.log"
+    jsonfile = reports / "apkanalyzer-dex-packages.json"
+    command = [str(analyzer), "dex", "packages", "--defined-only", str(apk)]
+    output = ""
+    record: dict[str, Any] = {
+        "apk": apk.name,
+        "dex": dex,
+        "command": command[1:],
+    }
+    try:
+        output = run_logged(command, logfile, timeout=180)
+        record["state"] = "success"
+    except Exception as error:
+        record["state"] = "failed"
+        record["error"] = str(error)
+        print(f"APK Dex diagnostic failed: {error}", file=sys.stderr)
+    if not output and logfile.is_file():
+        try:
+            output = logfile.read_text(encoding="utf-8")
+        except OSError as error:
+            record["readError"] = str(error)
+    record["output"] = bounded_output(output)
+    try:
+        jsonfile.write_bytes(canonical_json(record) + b"\n")
+    except OSError as error:
+        print(f"Could not retain APK Dex diagnostic report: {error}", file=sys.stderr)
+    if record["state"] == "success":
+        print("APK Dex diagnostic output:\n" + record["output"], file=sys.stderr)
+    return record
 
 
 def inspect_apk(args: argparse.Namespace) -> None:
@@ -455,10 +507,15 @@ def inspect_apk(args: argparse.Namespace) -> None:
     apk_paths = sorted(path for path in apk_output.glob("*.apk") if path.is_file() and not path.is_symlink())
     require(len(apk_paths) == 1, f"Gradle must produce exactly one universal APK, found {len(apk_paths)}.")
     apk = apk_paths[0]
-    manifest_xml = run_logged([str(apkanalyzer_path(sdk_root())), "manifest", "print", str(apk)],
+    analyzer = apkanalyzer_path(sdk_root())
+    manifest_xml = run_logged([str(analyzer), "manifest", "print", str(apk)],
                               report_dir / "apkanalyzer-manifest.log", timeout=180)
     manifest_report = validate_manifest_xml(manifest_xml.encode("utf-8"))
-    apk_report = inspect_apk_zip(apk, capability_bytes, manifest_bytes, standalone, Path(args.ndk))
+    apk_report = inspect_apk_zip(
+        apk, capability_bytes, manifest_bytes, standalone, Path(args.ndk),
+        dex_diagnostic=lambda diagnostic_apk, dex: diagnose_apk_dex(
+            diagnostic_apk, dex, analyzer, report_dir),
+    )
 
     zipalign = build_tool("zipalign", args.build_tools_version)
     run_logged([str(zipalign), "-c", "-P", "16", "-v", "4", str(apk)],

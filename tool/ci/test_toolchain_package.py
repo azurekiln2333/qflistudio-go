@@ -273,6 +273,17 @@ class ApkZipTests(unittest.TestCase):
             f"assets/{package.CAPABILITY_PATH}", f"assets/{package.MANIFEST_PATH}"
         })
 
+    def test_runs_dex_diagnostic_before_rejecting_dex(self) -> None:
+        calls = []
+        with self.assertRaisesRegex(ValueError, "Dex files"):
+            package.inspect_apk_zip(
+                self.make_apk(extra={"classes.dex": b"dex"}),
+                self.capabilities, self.manifest_bytes, self.runtimes, self.ndk,
+                dex_diagnostic=lambda apk, dex: calls.append((apk, dex)),
+            )
+
+        self.assertEqual(calls, [(self.root / "fixture.apk", ["classes.dex"])])
+
     def test_rejects_dex_extra_lib_members_and_changed_assets(self) -> None:
         for extra, message in (
             ({"classes.dex": b"dex"}, "Dex files"),

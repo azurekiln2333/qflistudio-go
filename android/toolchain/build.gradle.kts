@@ -70,8 +70,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // AGP emits a namespace R class even when this module has no Java
+            // or Kotlin sources. R8 removes that unreachable class so the
+            // native-only APK contains no classes.dex member.
+            isMinifyEnabled = true
             isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             // CI produces debug-signed or unsigned packages only. Central
             // release re-signs with the current Next key.
             signingConfig = signingConfigs.getByName("debug")
