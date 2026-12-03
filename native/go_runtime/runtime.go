@@ -334,7 +334,11 @@ func runGoWithOptions(ctx context.Context, projectPath, entryFile string, option
 		return runResult{ExitCode: 1}
 	}
 	importPath := path.Join("qfli-project", packagePath)
-	_, err = interpreter.EvalPathWithContext(ctx, importPath)
+	if options == nil {
+		_, err = interpreter.EvalPathWithContext(ctx, importPath)
+	} else {
+		_, err = interpreter.EvalPreparedPathWithContext(ctx, importPath, path.Join(virtualProject, filepath.ToSlash(relative)))
+	}
 	exitCode, exited := 0, false
 	if options != nil {
 		exitCode, exited = options.exitCode()

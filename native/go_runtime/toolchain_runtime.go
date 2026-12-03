@@ -27,6 +27,9 @@ type toolchainRunOptions struct {
 	Stderr             io.Writer
 	Environment        []string
 	TemporaryDirectory string
+	source             fs.FS
+	processExit        func(int)
+	configure          func(*interp.Interpreter) error
 }
 
 // runGoToolchain streams output and returns only execution metadata. It never
@@ -46,19 +49,21 @@ func runGoToolchain(ctx context.Context, project, entry string, options toolchai
 	if err := validateToolchainInput(options); err != nil {
 		return fail(err)
 	}
-	projectInfo, err := toolchainPathInfo(project)
-	if err != nil {
-		return fail(err)
-	}
-	if !projectInfo.IsDir() {
-		return fail(fmt.Errorf("project root is not a directory"))
-	}
-	temporaryInfo, err := toolchainPathInfo(options.TemporaryDirectory)
-	if err != nil {
-		return fail(err)
-	}
-	if !temporaryInfo.IsDir() {
-		return fail(fmt.Errorf("session temporary path is not a directory"))
+	if options.source == nil {
+		projectInfo, err := toolchainPathInfo(project)
+		if err != nil {
+			return fail(err)
+		}
+		if !projectInfo.IsDir() {
+			return fail(fmt.Errorf("project root is not a directory"))
+		}
+		temporaryInfo, err := toolchainPathInfo(options.TemporaryDirectory)
+		if err != nil {
+			return fail(err)
+		}
+		if !temporaryInfo.IsDir() {
+			return fail(fmt.Errorf("session temporary path is not a directory"))
+		}
 	}
 	if !filepath.IsAbs(entry) || filepath.Clean(entry) != entry {
 		return fail(fmt.Errorf("entry path must be clean and absolute"))
@@ -79,6 +84,20 @@ func runGoToolchain(ctx context.Context, project, entry string, options toolchai
 		}
 	}
 	environment = append(environment, "TMPDIR="+temporary)
+	source := options.source
+	if source == nil {
+		source = toolchainSourceFS{root: project}
+	}
+	exitFunction := exit.request
+	if options.processExit != nil {
+		exitFunction = func(code int) {
+			if code < 0 || code > 255 {
+				panic(fmt.Errorf("os.Exit code must be between 0 and 255"))
+			}
+			options.processExit(code)
+			panic("worker process exit returned")
+		}
+	}
 	result := runGoWithOptions(runContext, project, entry, &goExecutionOptions{
 		stdin:              stdin,
 		stdout:             output,
@@ -87,16 +106,33 @@ func runGoToolchain(ctx context.Context, project, entry string, options toolchai
 		environment:        environment,
 		workingDirectory:   project,
 		temporaryDirectory: temporary,
-		source:             toolchainSourceFS{root: project},
+		source:             source,
 		configure: func(interpreter *interp.Interpreter) error {
 			// Override these values after stdlib's descriptor-only defaults.
 			// Keep the symbols per interpreter; never alter stdlib.Symbols.
-			return interpreter.Use(interp.Exports{"os/os": {
+			symbols := map[string]reflect.Value{
 				"Stdin":  reflect.ValueOf(&stdin).Elem(),
 				"Stdout": reflect.ValueOf(&output).Elem(),
 				"Stderr": reflect.ValueOf(&diagnostics).Elem(),
-				"Exit":   reflect.ValueOf(exit.request),
-			}})
+				"Exit":   reflect.ValueOf(exitFunction),
+			}
+			if options.processExit != nil {
+				// The isolated worker owns these raw files. Preserve Fd/Write
+				// methods; the parent drains and serializes both output pipes.
+				if file, ok := options.Stdout.(*os.File); ok {
+					symbols["Stdout"] = reflect.ValueOf(&file).Elem()
+				}
+				if file, ok := options.Stderr.(*os.File); ok {
+					symbols["Stderr"] = reflect.ValueOf(&file).Elem()
+				}
+			}
+			if err := interpreter.Use(interp.Exports{"os/os": symbols}); err != nil {
+				return err
+			}
+			if options.configure != nil {
+				return options.configure(interpreter)
+			}
+			return nil
 		},
 		exitCode: exit.result,
 	})

@@ -172,7 +172,7 @@ func TestToolchainInitExitCannotAcceptExcludedSelectedEntry(t *testing.T) {
 			writeGoSource(t, entry, test.prefix+"package main\nimport \"fmt\"\nfunc main() { fmt.Print(\"main\") }\n")
 			writeGoSource(t, filepath.Join(project, "helper.go"), "package main\nimport (\"fmt\"; \"os\")\nfunc init() { fmt.Println(\"init\"); os.Exit(0) }\n")
 			result, stdout, stderr := toolchainTestRun(t, project, entry, toolchainRunOptions{})
-			if result.ExitCode != 1 || stdout != "init\n" || !strings.Contains(stderr, "excluded") {
+			if result.ExitCode != 1 || stdout != "" || !strings.Contains(stderr, "excluded") {
 				t.Fatalf("initializer accepted an excluded entry: %+v stdout=%q stderr=%q", result, stdout, stderr)
 			}
 		})
@@ -187,6 +187,48 @@ func TestToolchainValidEntryInitExitDoesNotRunInitializationTwice(t *testing.T) 
 	result, stdout, stderr := toolchainTestRun(t, project, entry, toolchainRunOptions{})
 	if result.ExitCode != 0 || stdout != "init\n" || stderr != "" {
 		t.Fatalf("initializer was repeated or valid exit was rejected: %+v stdout=%q stderr=%q", result, stdout, stderr)
+	}
+}
+
+func TestToolchainPreparesImportedInitializersBeforeExecution(t *testing.T) {
+	for _, mode := range []string{"normal", "exit", "excluded", "invalid"} {
+		t.Run(mode, func(t *testing.T) {
+			project := toolchainTestDirectory(t)
+			library := filepath.Join(project, "localpkg")
+			if err := os.Mkdir(library, 0700); err != nil {
+				t.Fatal(err)
+			}
+			entry := filepath.Join(project, "main.go")
+			mainSource := "package main\nimport (\"fmt\"; \"qfli-project/localpkg\")\nfunc init() { fmt.Print(\"entry-init;\") }\nfunc main() { fmt.Print(localpkg.Value) }\n"
+			if mode == "excluded" {
+				mainSource = "//go:build qfli_missing_cross_app_tag\n\n" + mainSource
+				// Import remains active despite the selected source exclusion.
+				writeGoSource(t, filepath.Join(project, "helper.go"), "package main\nimport _ \"qfli-project/localpkg\"\n")
+			} else if mode == "invalid" {
+				mainSource = strings.Replace(mainSource, "fmt.Print(localpkg.Value)", "fmt.Print(localpkg.Value, undefined)", 1)
+			}
+			writeGoSource(t, entry, mainSource)
+			librarySource := "package localpkg\nimport \"fmt\"\nvar Value = value()\nfunc value() string { fmt.Print(\"global;\"); return \"main\" }\nfunc init() { fmt.Print(\"import-init;\") }\n"
+			if mode == "exit" {
+				librarySource = "package localpkg\nimport (\"fmt\"; \"os\")\nvar Value = \"main\"\nfunc init() { fmt.Print(\"import-init;\"); os.Exit(7) }\n"
+			}
+			writeGoSource(t, filepath.Join(library, "library.go"), librarySource)
+			result, stdout, stderr := toolchainTestRun(t, project, entry, toolchainRunOptions{})
+			switch mode {
+			case "normal":
+				if result.ExitCode != 0 || stdout != "global;import-init;entry-init;main" || stderr != "" {
+					t.Fatalf("initialization order/count changed: %+v stdout=%q stderr=%q", result, stdout, stderr)
+				}
+			case "exit":
+				if result.ExitCode != 7 || stdout != "import-init;" || stderr != "" {
+					t.Fatalf("imported initializer exit was lost: %+v stdout=%q stderr=%q", result, stdout, stderr)
+				}
+			default:
+				if result.ExitCode != 1 || stdout != "" || stderr == "" {
+					t.Fatalf("invalid entry executed initializers: %+v stdout=%q stderr=%q", result, stdout, stderr)
+				}
+			}
+		})
 	}
 }
 
