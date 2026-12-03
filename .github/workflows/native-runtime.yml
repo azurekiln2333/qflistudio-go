@@ -227,6 +227,22 @@ jobs:
           QFLI_TOOLCHAIN_FIXTURE_RUNTIME="$RUNNER_TEMP/toolchain-source-checks/driver-fixture/libqfli_go_runtime.so" \
             python3 -B native/toolchain/driver_test.py -v \
             2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-driver.log"
+      - name: Test toolchain driver with the real Go runtime
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          set -euo pipefail
+          runtime_dir="$RUNNER_TEMP/toolchain-source-checks/driver-go"
+          mkdir -p "$runtime_dir"
+          go -C native/go_runtime build -mod=vendor -buildmode=c-shared \
+            -o "$runtime_dir/libqfli_go_runtime.so" . \
+            2>&1 | tee "$RUNNER_TEMP/go-toolchain-driver-real.log"
+          QFLI_TOOLCHAIN_DRIVER="$RUNNER_TEMP/libqfli_toolchain.so" \
+          QFLI_TOOLCHAIN_GO_RUNTIME="$runtime_dir/libqfli_go_runtime.so" \
+            python3 -B native/toolchain/driver_go_test.py -v \
+            2>&1 | tee -a "$RUNNER_TEMP/go-toolchain-driver-real.log"
       - name: Check artifact validation regressions
         if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s tool/ci -p 'test_*.py'
