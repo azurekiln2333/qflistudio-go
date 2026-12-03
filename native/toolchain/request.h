@@ -13,7 +13,7 @@
 
 namespace qfli::toolchain {
 
-// Next amendment 2, 9e74ae678acf87573700161c38bc83e4aa09334f, sections 4.2/6.1/6.3.
+// Next amendment 3, 2ceb001003b4185b01544242116bb7fb0d07e1e4, sections 4.2/6.1/6.3.
 // This is the POSIX/Android request boundary, not a process launcher. No method
 // here writes stdout/stderr, changes cwd, creates files, or starts an action.
 inline constexpr std::size_t kMaxRequestBytes = 65536;
@@ -68,10 +68,12 @@ class TrustedRequest {
 
 // Phase 1, after safe read: strict UTF-8/JSON, bounded depth and nodes, no duplicate
 // keys, closed top-level and lease keys, trusted protocol/session/lease grammar.
+// The lease ABI must match this compiled driver; unsupported builds reject it.
 // longVersionCode is a positive decimal string with no leading zero and at most
 // 9223372036854775807. Keep it as text, including values above 2^53.
 // A null result means empty stdout plus the fixed raw diagnostic and exit 2.
 // Missing/wrongly typed semantic fields remain available for phase 2 errors.
+// Escaped NUL in semantic strings survives phase 1 for phase 2 bad_request.
 std::optional<TrustedRequest> parseTrustedRequest(std::string_view bytes);
 
 struct RequestLimits {

@@ -58,10 +58,20 @@ void omit(Fields& fields, std::string_view key) {
   throw std::runtime_error("missing fixture field");
 }
 
+std::string_view compiledAbi() {
+#if defined(__aarch64__) && defined(__LP64__)
+  return "arm64-v8a";
+#elif defined(__x86_64__) && defined(__LP64__)
+  return "x86_64";
+#else
+  return {};
+#endif
+}
+
 Fields lease() {
   return {{"packageName", quote("com.azurekiln.qfli.go.toolchain")},
           {"longVersionCode", quote("9007199254740993")},
-          {"abi", quote("arm64-v8a")}, {"manifestSha256", quote(std::string(64, 'a'))}};
+          {"abi", quote(compiledAbi())}, {"manifestSha256", quote(std::string(64, 'a'))}};
 }
 
 Fields identity() {
@@ -135,7 +145,8 @@ void testTwoPhaseTrustAndSemanticErrors() {
   const auto minimal = parseTrustedRequest(object(identity()));
   REQUIRE(minimal.has_value());
   REQUIRE(minimal->session().lease.longVersionCode == "9007199254740993");
-  REQUIRE(minimal->session().lease.abi == AndroidAbi::Arm64V8a);
+  REQUIRE(minimal->session().lease.abi ==
+          (compiledAbi() == "arm64-v8a" ? AndroidAbi::Arm64V8a : AndroidAbi::X86_64));
   REQUIRE(!validateGoRequest(*minimal, static_cast<std::uint32_t>(getuid())).request);
 
   const auto request = fixture.fields();
@@ -183,6 +194,32 @@ void testTwoPhaseTrustAndSemanticErrors() {
   set(other_lease, "packageName", quote("com.azurekiln.qfli.python.toolchain"));
   fields = request; set(fields, "lease", object(other_lease));
   REQUIRE(semantic(fields).code == ErrorCode::PackageChanged);
+}
+
+void testCompiledAbiTrustBoundary() {
+  for (const std::string& abi : std::vector<std::string>{"arm64-v8a", "x86_64", ""}) {
+    auto value = lease(); set(value, "abi", quote(abi));
+    auto fields = identity(); set(fields, "lease", object(value));
+    REQUIRE(parseTrustedRequest(object(fields)).has_value() ==
+            (!compiledAbi().empty() && abi == compiledAbi()));
+  }
+}
+
+void testSemanticEscapedNulTrustBoundary() {
+  Fixture fixture;
+  for (const std::string& key : std::vector<std::string>{"entry", "argv"}) {
+    auto fields = fixture.fields();
+    set(fields, key, key == "entry" ? "\"src/main.go\\u0000.go\"" : "[\"before\\u0000after\"]");
+    const auto trusted = parseTrustedRequest(object(fields));
+    REQUIRE(trusted.has_value());
+    REQUIRE(trusted->session().sessionId == "0123456789abcdef0123456789abcdef");
+    // The caller emits accepted with this trusted session before phase 2.
+    const auto result = validateGoRequest(*trusted, static_cast<std::uint32_t>(getuid()));
+    REQUIRE(!result.request && result.code == ErrorCode::BadRequest);
+    set(fields, key, key == "entry" ? std::string("\"src/main.go") + '\0' + ".go\""
+                                    : std::string("[\"before") + '\0' + "after\"]");
+    REQUIRE(!parseTrustedRequest(object(fields)));
+  }
 }
 
 void testUntrustedEnvelopeAndLease() {
@@ -467,7 +504,9 @@ void testSafeRequestFileAndOwnership() {
 }  // namespace
 
 int main() {
-  const std::vector<std::pair<const char*, void (*)()>> tests = {
+  std::vector<std::pair<const char*, void (*)()>> tests = {
+      {"compiled ABI pre-accept identity", testCompiledAbiTrustBoundary},
+      {"semantic escaped NUL phase boundary", testSemanticEscapedNulTrustBoundary},
       {"two-phase correlation and semantic errors", testTwoPhaseTrustAndSemanticErrors},
       {"untrusted envelope and lease", testUntrustedEnvelopeAndLease},
       {"strict JSON, UTF-8 and bounds", testStrictJsonUnicodeAndBounds},
@@ -475,6 +514,10 @@ int main() {
       {"canonical confined paths and no-follow", testCanonicalPathsAndNoFollow},
       {"safe request read and ownership", testSafeRequestFileAndOwnership},
   };
+  if (compiledAbi().empty()) {
+    std::cout << "SKIP 7 supported-ABI suites: compiled architecture is unsupported\n";
+    tests.resize(1);
+  }
   std::size_t failed = 0;
   for (const auto& test : tests) {
     try { test.second(); std::cout << "PASS " << test.first << '\n'; }

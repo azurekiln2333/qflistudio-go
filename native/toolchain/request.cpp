@@ -33,6 +33,14 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
+#if defined(__aarch64__) && defined(__LP64__)
+constexpr std::string_view kCompiledAbi = "arm64-v8a";
+#elif defined(__x86_64__) && defined(__LP64__)
+constexpr std::string_view kCompiledAbi = "x86_64";
+#else
+constexpr std::string_view kCompiledAbi = {};
+#endif
+
 bool validUtf8(std::string_view text) {
   for (std::size_t i = 0; i < text.size();) {
     const auto lead = static_cast<unsigned char>(text[i++]);
@@ -429,7 +437,7 @@ std::optional<TrustedRequest> parseTrustedRequest(std::string_view bytes) {
   const auto* abi = stringField(*lease, "abi");
   const auto* manifest = stringField(*lease, "manifestSha256");
   if (package == nullptr || !packageName(*package) || version == nullptr || !longVersionCode(*version) ||
-      abi == nullptr || (*abi != "arm64-v8a" && *abi != "x86_64") ||
+      abi == nullptr || kCompiledAbi.empty() || *abi != kCompiledAbi ||
       manifest == nullptr || !lowerHex(*manifest, 64)) return std::nullopt;
   return TrustedRequest({*id, {*package, *version,
       *abi == "arm64-v8a" ? AndroidAbi::Arm64V8a : AndroidAbi::X86_64, *manifest}},
