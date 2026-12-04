@@ -224,6 +224,44 @@ The cross-app task remains `in_progress` with `allGreen=false`. Its earlier
 document handoff is a historical freeze; the current foundation receipts live
 in `meta.goFoundationMergeReceipt` in
 [the task record](../.trellis/tasks/12-02-cross-app-toolchains/task.json).
-Branch removal and worktree recycling remain planned until latest-main checks
-succeed. The task is not archived. The coordinator owns Git, CI and cleanup.
+Branch removal and worktree recycling were pending at this receipt. The dated
+update below records completion. The coordinator owns Git, CI and cleanup.
 Artifacts remain on GitHub.
+
+## Cross-app dependency and worktree update (2026-12-04)
+
+The validated Go main source is `be8a145ca637bbe982b7455767bce5bc42b28279`.
+Its exact-source attempt-1 workflows all completed successfully:
+
+| Workflow | Run | Successful jobs | Strict aggregate |
+| --- | --- | --- | --- |
+| Quality | `47279488867` | `3/3` | `144863180221` |
+| Native runtime | `47279553011` | `9/9` | `144867370207` |
+| App packages | `47279660715` | `18/18` | `144915407572` |
+
+Core's accepted S3 receiver merge is `97cad7ed134f6f9f3f1dae00a1a4a51586b4a524`,
+from PR #5 head `552f57d416fb63e03f598b2da5f467275d46752f`. Its exact-source
+attempt-1 push `core-check` run `47254204593` passed `9/9` jobs, and
+`core-consumer-check` run `47254204633` passed `2/2`. Core main
+`d45a0415cc66f6a1a6b455c81235efbbeb464103` also passed current-source
+`core-check` run `47303390808` (`9/9`) and
+`core-consumer-check` run `47303390832` (`2/2`). Go has not adopted this source;
+its workflows still pin `8e031313ffc8d531c5a6b4d131f721f35da04c86`.
+
+Next main `5fd42d5127c22d735603470436127cfd6da31e37` has no accepted Android
+UID/device gate receipt. Its only returned exact-source run,
+`47266006181`, validates unrelated conversation UI jobs. The Core Want metadata
+projection and revision-2 transport remain proposals. No wire or budget change
+is adopted here. Android API 29/16 KiB execution, cross-app identity, signing,
+release promotion and full task acceptance remain pending. Capability profiles
+remain inactive and A45 remains deferred.
+
+After the recorded Go main workflows succeeded, the integrated feature branch was
+deleted locally and remotely with a lease for
+`c9d30745b85b982602ffb012accd2b6657604e06`. Its detached worktree moved to
+`E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-cross-app-toolchains-20261202`
+with ignored `.trellis/.runtime` preserved. Only local and remote `main` remained
+at that cleanup checkpoint. Subsequent Core S3 adoption uses a separate branch.
+The pre-existing root changes in `.trellis/.template-hashes.json` and `icon/`
+remain untouched. The task remains `in_progress` with `allGreen=false` and is
+not archived.

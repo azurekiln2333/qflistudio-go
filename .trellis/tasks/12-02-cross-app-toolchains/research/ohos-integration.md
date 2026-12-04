@@ -2,10 +2,11 @@
 
 Historical scope (sections 0-8): map the Go OpenHarmony entry, native adapter and
 Core receiver seam against immutable Next revision-1 amendment 1 §§11/12.
-Section 9 preserves the earlier candidate receipt. Section 10 records the newer
-receiver SOURCE receipt and supersedes missing-receiver status, not green gates.
+Section 9 preserves the earlier candidate receipt. Section 10 preserves the
+2026-12-03 receiver SOURCE receipt. Section 11 supersedes its green-receipt gap
+with accepted Core S3 evidence, not Go adoption or device acceptance.
 No build, test, lint, analyzer, install, codegen or artifact download ran.
-No device proof exists.
+No device proof is supplied by these receipts.
 
 ## 0. Authority and gate
 
@@ -416,17 +417,62 @@ export interface ReceiverRuntimeHandle {
   retention is independent of execution-stage cleanup, including for the Go
   run-only adapter (`receiver_host.ets:43-49,269-275`).
 
-### Unchanged gate and handoff
+### Gate and handoff at the 2026-12-03 SOURCE freeze
 
-Core S3 and Next UID green implementation pins remain undelivered. Source
-presence does not establish SDK compilation, hosted integration or device proof.
-At the reviewed Go source, Core pins remain
+At that freeze, Core S3 and Next UID green implementation receipts had not been
+delivered. Section 11 supersedes that Core-delivery observation. Source presence
+alone did not establish SDK compilation, hosted integration or device proof.
+At the reviewed Go source, Core pins remained
 `8e031313ffc8d531c5a6b4d131f721f35da04c86`
 (`.github/workflows/app-packages.yml:49`, `.github/workflows/quality.yml:23`).
-Both profiles retain empty actions and `delivery=none`
-(`toolchain/capabilities.json:1`). No pin or availability changes are authorized.
+Both profiles retained empty actions and `delivery=none`
+(`toolchain/capabilities.json:1`). That SOURCE review authorized no pin or
+availability changes.
 
-This document is **READY and frozen for w6K:p1 / root Git handoff**. Only this
-owned research file changed. No runtime/workflow edits, index/ref mutations,
-new ledger/log queries, local checks, builds, installs or downloads ran.
-Hosted verification remains pending; other owners' changes are preserved.
+That document-only SOURCE review was **READY for w6K:p1 / root Git handoff**.
+It changed only this research file. It ran no runtime/workflow edits, index/ref
+mutations, new ledger/log queries, local checks, builds, installs or downloads.
+Hosted verification was pending at that freeze. Other owners' changes were
+preserved.
+
+## 11. 2026-12-04 superseding Core S3 and integration receipt
+
+The coordinator supplied accepted Core S3 merge source
+`97cad7ed134f6f9f3f1dae00a1a4a51586b4a524`, from PR head
+`552f57d416fb63e03f598b2da5f467275d46752f`. Exact merge-source push runs
+`47254204593` (9/9) and `47254204633` (2/2) succeeded at attempt `1`.
+Current Core main is `d45a0415cc66f6a1a6b455c81235efbbeb464103`.
+Main push runs `47303390808` (9/9) and `47303390832` (2/2) succeeded on attempt 1.
+Their terminal identities were observed at 09:17:53–09:17:56Z. Main green does not
+replace the immutable accepted S3 merge identity. This addendum does not verify
+or infer a PR checkout SHA.
+
+Core S3 is **accepted, not adopted by Go**. Go's workflow source still pins
+`8e031313ffc8d531c5a6b4d131f721f35da04c86`. Root alone approves adoption.
+Go receiver wiring, SDK compilation against the adopted copy, bounded runtime
+integration and actual OHOS device acceptance remain separate gates. The API
+anchors in section 10 belong to its historical source object, not an unreviewed
+assumption about the accepted merge's line numbers or interfaces.
+
+Next main `5fd42d5127c22d735603470436127cfd6da31e37` lacks an accepted
+UID/device gate, harness and verifier. Its only returned run `47266006181`,
+attempt `1`, is unrelated Agent conversation UI, 2/2 success. Host/static JUnit,
+API29 cross-compilation and ELF 16 KiB alignment do not establish real Next-UID
+launch or observed API29/16 KiB device execution.
+
+Amendment 5 `67b384e0be946af43796852ceb920f15ee0b5c42` remains the current
+contract authority. Projection and transport revision 2 remain unauthorized
+proposals. This addendum changes no Want/wire fields, protocol version, limits,
+UI, defaults or interfaces. All capability profiles stay inactive. A45 remains
+deferred. Go A46 has hosted source success only; full cross-owner acceptance,
+signing and release remain pending. The independent inactive Go foundation
+merge does not close those gates. The [dated integration receipt](../implement.md#2026-12-04-superseding-integration-receipt)
+records the Go source checks and the separate unverified PR checkout identity.
+
+Branch/worktree disposition is completed: root deleted the integrated feature
+branch and moved the detached worktree, with ignored `.runtime` preserved, to
+`E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-cross-app-toolchains-20261202`.
+This records root's supplied disposition; no cleanup or task archive ran here.
+This assignment edits only the five assigned documents. It does not edit
+`task.json`, code, workflows, the index or refs. No new CI query or local check
+ran. Hosted validation of this document addendum remains pending.
