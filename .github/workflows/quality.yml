@@ -20,7 +20,7 @@ defaults:
 env:
   GO_VERSION: '1.27.1'
   # Released core pin from the CORE_REF wave.
-  CORE_REF: 8e031313ffc8d531c5a6b4d131f721f35da04c86
+  CORE_REF: 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524
   PYTHONUTF8: '1'
   GOTOOLCHAIN: local
   GOWORK: 'off'
