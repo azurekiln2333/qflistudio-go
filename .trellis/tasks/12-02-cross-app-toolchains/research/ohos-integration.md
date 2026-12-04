@@ -4,7 +4,7 @@ Historical scope (sections 0-8): map the Go OpenHarmony entry, native adapter an
 Core receiver seam against immutable Next revision-1 amendment 1 §§11/12.
 Section 9 preserves the earlier candidate receipt. Section 10 preserves the
 2026-12-03 receiver SOURCE receipt. Section 11 preserves the accepted Core S3
-before-adoption receipt. Section 12 records the active feature-branch slice.
+before-adoption receipt. Section 12 records the PR #3 pin/source-sync adoption.
 No local build, test, lint, analyzer, install, codegen or artifact download ran.
 No device proof is supplied by these receipts.
 
@@ -441,7 +441,7 @@ The coordinator supplied accepted Core S3 merge source
 `97cad7ed134f6f9f3f1dae00a1a4a51586b4a524`, from PR head
 `552f57d416fb63e03f598b2da5f467275d46752f`. Exact merge-source push runs
 `47254204593` (9/9) and `47254204633` (2/2) succeeded at attempt `1`.
-Current Core main is `d45a0415cc66f6a1a6b455c81235efbbeb464103`.
+Observed Core main at that receipt was `d45a0415cc66f6a1a6b455c81235efbbeb464103`.
 Main push runs `47303390808` (9/9) and `47303390832` (2/2) succeeded on attempt 1.
 Their terminal identities were observed at 09:17:53–09:17:56Z. Main green does not
 replace the immutable accepted S3 merge identity. This addendum does not verify
@@ -449,14 +449,14 @@ or infer a PR checkout SHA.
 
 At this historical before-adoption receipt, Core S3 was **accepted**, but Go's
 workflow source retained `8e031313ffc8d531c5a6b4d131f721f35da04c86`.
-Section 12 records the later feature-branch selection; main adoption remains
-pending. Root alone owns integration.
+Section 12 records the later PR #3 adoption for pinning/source sync only.
+Root alone owns integration.
 Go receiver wiring, SDK compilation against the selected copy, bounded runtime
 integration and actual OHOS device acceptance remain separate gates. The API
 anchors in section 10 belong to its historical source object, not an unreviewed
 assumption about the accepted merge's line numbers or interfaces.
 
-Next main `5fd42d5127c22d735603470436127cfd6da31e37` lacks an accepted
+Historical Next main `5fd42d5127c22d735603470436127cfd6da31e37` lacked an accepted
 UID/device gate, harness and verifier. Its only returned run `47266006181`,
 attempt `1`, is unrelated Agent conversation UI, 2/2 success. Host/static JUnit,
 API29 cross-compilation and ELF 16 KiB alignment do not establish real Next-UID
@@ -469,29 +469,39 @@ UI, defaults or interfaces. All capability profiles stay inactive. A45 remains
 deferred. Go A46 has hosted source success only; full cross-owner acceptance,
 signing and release remain pending. The independent inactive Go foundation
 merge does not close those gates. The [dated integration receipt](../implement.md#2026-12-04-superseding-integration-receipt)
-records the Go source checks and the separate unverified PR checkout identity.
+records the Go source checks and the later verified synthetic PR #2 checkout
+`eb1ae63241bb67dc5e7be7fe6bc8f9f953da6f5f` from source job `144706082788`.
 
 Historical original-branch disposition is completed: root deleted the integrated
 feature branch and moved its detached worktree, with ignored `.runtime`
 preserved, to
 `E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-cross-app-toolchains-20261202`.
-This records root's supplied disposition, not retirement of the new branch.
+This records root's supplied disposition, not a PR #3 branch-cleanup receipt.
 No cleanup or task archive ran here.
 
-## 12. Active Core S3 pin/source-sync slice
+## 12. Core S3 pin/source-sync adoption
 
-The feature branch in `E:/MyNewProjects/Temp/qflistudio-go-core-s3-sync-20261204`
-selects the accepted S3 merge. The [pin/source-sync slice](../implement.md#core-s3-pin-and-receiver-source-sync-slice)
-records the three constants, official hosted `--sync`/`--check`, destination and
-provenance upload plumbing once. Source is implemented; exact-PR hosted checks,
-ordinary package regression and main adoption remain pending.
+PR #3 merged at `2026-12-04T12:39:02Z` as Go main
+`ebece350e6c4617d1f2cee98b063a1cc58ae6381`. Its head was
+`33e05bff22bd9e888d2a406168c02dcf6bbcfe52`. OHOS job `145025724160`
+logs verify synthetic checkout `8cd9a874ed10aab5245e7fa72e13a547733d2389`.
+It adopts Core `97cad7ed134f6f9f3f1dae00a1a4a51586b4a524` for pinning
+and source sync only. The [slice receipt](../implement.md#core-s3-pin-and-receiver-source-sync-slice)
+records all 30 successful PR jobs and the separate main push snapshot.
+Main Quality passed. Main Native runtime and App packages were pending.
+
+OHOS step 18 completed official sync/check. Step 20 completed ordinary packaging.
+Report upload completed. Uploaded manifest bytes and digest remain uninspected.
 
 Receiver runtime imports and wiring are outside this slice. Source sync and an
 ordinary package regression do not establish receiver compiler reachability or
 device execution. Profiles remain inactive. Amendment 5 and the pending Next
 gates are unchanged. A45 stays deferred. The full task remains `in_progress`
-with `allGreen=false`.
+with `allGreen=false`. The prior immutable-tree observation of Next main
+`a0432acb2e45c242a730c59ebbf6bdb9380d451b` recorded the reusable gate
+workflow as absent. Next has published A6, accepted only for bounded JSON
+Android product applicability. Go requirements and the A5 pin remain unchanged.
 
-This assignment edits only the five assigned documents. It does not edit
-`task.json`, code, workflows, the index or refs. No new CI query or local check
-ran. Hosted validation of this document addendum remains pending.
+The earlier five-document addendum left `task.json` unchanged. This update uses
+coordinator-supplied exact-source receipts. Root owns Git and follow-up main
+verification. Hosted validation of this document update remains pending.

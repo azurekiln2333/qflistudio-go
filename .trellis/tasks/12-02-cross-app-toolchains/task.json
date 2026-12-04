@@ -12,16 +12,16 @@
   "assignee": "lichengyu",
   "createdAt": "2026-12-02",
   "completedAt": null,
-  "branch": "feat/core-s3-receiver-sync-20261204",
+  "branch": "feat/ohos-inprocess-runtime-20261204",
   "base_branch": "main",
-  "worktree_path": "E:/MyNewProjects/Temp/qflistudio-go-core-s3-sync-20261204",
+  "worktree_path": "E:/MyNewProjects/Temp/qflistudio-go-ohos-runtime-20261204",
   "commit": null,
   "pr_url": null,
   "subtasks": [],
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "Active feature branch feat/core-s3-receiver-sync-20261204 selects accepted Core S3 source 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 in all three source-selection constants and implements hosted OHOS-only official --sync/--check; exact-source hosted PR validation and the new PR are pending. Go main 5aaaf4735dbd23253b04d9c725df31e4d60c12d1 retains Core pin 8e031313ffc8d531c5a6b4d131f721f35da04c86; feature selection is not merged main adoption. Runtime receiver wiring and profile activation remain false. Historical PR 2 merged the inactive Go foundation at 7e463eac2cd88fa824c15fd93cdfdeb8d46b8640 from PR head c9d30745b85b982602ffb012accd2b6657604e06. Historical PR and merge-source receipts remain in meta.goFoundationMergeReceipt; actual PR checkout SHA remains null pending the coordinator's log receipt. The recorded Go main be8a145ca637bbe982b7455767bce5bc42b28279 receipt has successful Quality 47279488867 (3/3), Native runtime 47279553011 (9/9) and App packages 47279660715 (18/18), all attempt 1 completed/success; these runs do not validate main 5aaaf4735dbd23253b04d9c725df31e4d60c12d1 or the active feature. Core S3 accepted merge 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 has an accepted hosted receipt; Core main d45a0415cc66f6a1a6b455c81235efbbeb464103 also has 11/11 successful jobs. Next main 5fd42d5127c22d735603470436127cfd6da31e37 has no accepted Android UID/device harness receipt; unrelated UI success is not that gate. Source-owned A46 has hosted success; cross-owner A46 remains pending. A45 is deferred and all capabilities remain inactive. The task stays in_progress and allGreen=false. The historical PR 2 feature branch was deleted locally and by leased remote deletion; its detached clean worktree was recycled intact with ignored .trellis/.runtime preserved. Root unrelated dirty files and hashes were preserved. The task is not archived. Root owns adoption, Git, CI and cleanup. documentHandoff remains a historical freeze.",
+  "notes": "PR 3 merged at 2026-12-04T12:39:02Z as Go main ebece350e6c4617d1f2cee98b063a1cc58ae6381. It adopts Core 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 for source pinning and hosted OHOS sync/check only. All 30 PR jobs passed at attempt 1. The separate main observation has Quality and App packages success (18/18 observed 2026-12-04T15:24:00Z); Native runtime remains pending. meta.coreS3Adoption records head, verified synthetic checkout, actual merge and exact runs. PR 2 synthetic checkout eb1ae63241bb67dc5e7be7fe6bc8f9f953da6f5f is now verified from source job 144706082788, distinct from actual merge 7e463eac2cd88fa824c15fd93cdfdeb8d46b8640. Historical Core and Go receipts remain in their dated scopes. Latest observed Next main a0432acb2e45c242a730c59ebbf6bdb9380d451b was recorded as lacking the reusable gate workflow in its verified immutable tree. Amendment 5 remains authoritative. A6 is published for bounded JSON Android product applicability only; Go requirements and the A5 pin remain unchanged. Receiver compiler reachability, runtime wiring, device execution, signing and release remain pending. Source-owned A46 has hosted success; full cross-owner A46 remains pending. A45 is deferred and all profiles remain inactive. The task stays in_progress with allGreen=false and is not archived. Root owns Git, CI and cleanup. documentHandoff remains historical.",
   "meta": {
     "contractSha": "67b384e0be946af43796852ceb920f15ee0b5c42",
     "contractRevision": 1,
@@ -72,8 +72,9 @@
       "nextContractSha": "67b384e0be946af43796852ceb920f15ee0b5c42",
       "pr": {
         "sourceHeadSha": "c9d30745b85b982602ffb012accd2b6657604e06",
-        "checkoutSha": null,
-        "checkoutShaStatus": "pending coordinator checkout-log receipt; not inferred from PR head or merge commit",
+        "checkoutSha": "eb1ae63241bb67dc5e7be7fe6bc8f9f953da6f5f",
+        "checkoutShaStatus": "verified from coordinator-supplied Native source job 144706082788 checkout log; distinct from PR head and actual merge",
+        "historicalCheckoutShaStatus": "pending at the original foundation receipt",
         "allJobsSuccess": true,
         "workflows": [
           {
@@ -226,27 +227,57 @@
     "receiverSourceStatus": {
       "reviewedCoreCandidate": "009fbc3c23860780f9383a4c994fa95b3334b6b8",
       "retainedCoreSourcePin": "8e031313ffc8d531c5a6b4d131f721f35da04c86",
-      "retainedCoreSourcePinScope": "Go main 5aaaf4735dbd23253b04d9c725df31e4d60c12d1; feature selection is recorded separately in meta.coreS3Adoption",
+      "retainedCoreSourcePinScope": "historical Go main 5aaaf4735dbd23253b04d9c725df31e4d60c12d1 before PR 3 adoption",
       "selectedFeatureSourceSha": "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524",
-      "status": "earlier reviewed candidate remains historical source-only evidence; the accepted Core S3 source is selected on feat/core-s3-receiver-sync-20261204 with hosted OHOS-only official sync/check implemented pending hosted PR validation; main 5aaaf4735dbd23253b04d9c725df31e4d60c12d1 retains the old pin; no main adoption, runtime receiver wiring or profile activation is established"
+      "adoptedMainSourceSha": "ebece350e6c4617d1f2cee98b063a1cc58ae6381",
+      "status": "PR 3 adopted the accepted Core S3 source on main for source pinning and hosted OHOS sync/check only; all PR jobs succeeded; receiver compiler reachability, runtime wiring and profile activation remain unestablished"
     },
     "coreS3Adoption": {
-      "scope": "feature source selection and hosted OHOS receiver provenance synchronization only; not main adoption, runtime wiring or capability activation",
+      "scope": "merged main source pinning and hosted OHOS receiver provenance synchronization only; not receiver compiler reachability, runtime wiring or capability activation",
       "selectedSourceSha": "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524",
-      "sourceStatus": "implemented pending hosted PR validation",
+      "sourceStatus": "merged after all 30 exact-source PR jobs succeeded on attempt 1",
       "branch": "feat/core-s3-receiver-sync-20261204",
-      "prStatus": "pending new PR",
-      "evidenceSource": "coordinator-supplied implementation receipt; no local checks or CI queries in this metadata update",
+      "branchScope": "historical PR 3 branch; no branch-cleanup receipt supplied here",
+      "prStatus": "merged",
+      "pullRequest": 3,
+      "mergedAt": "2026-12-04T12:39:02Z",
+      "mergeCommit": "ebece350e6c4617d1f2cee98b063a1cc58ae6381",
+      "evidenceSource": "coordinator-supplied exact-source run and checkout-log receipts; no CI query in this metadata update",
       "sourceSelectionConstants": 3,
-      "main": {
+      "historicalBeforeAdoptionMain": {
         "sourceRevision": "5aaaf4735dbd23253b04d9c725df31e4d60c12d1",
         "revisionScope": "exact root main revision before the adoption feature",
         "retainedCoreSourcePin": "8e031313ffc8d531c5a6b4d131f721f35da04c86",
-        "adoptionStatus": "accepted Core source not adopted on main"
+        "adoptionStatus": "accepted Core source was not adopted at that receipt"
+      },
+      "pr": {
+        "sourceHeadSha": "33e05bff22bd9e888d2a406168c02dcf6bbcfe52",
+        "checkoutSha": "8cd9a874ed10aab5245e7fa72e13a547733d2389",
+        "checkoutShaStatus": "verified from OHOS job 145025724160 logs; synthetic PR source, not actual merge",
+        "runAttempt": 1,
+        "conclusion": "success",
+        "successfulJobs": 30,
+        "totalJobs": 30,
+        "workflows": [
+          { "workflow": "Quality", "runId": 47319412054, "conclusion": "success", "successfulJobs": 3, "totalJobs": 3, "strictGateJobId": 144997825268 },
+          { "workflow": "Native runtime", "runId": 47319412463, "conclusion": "success", "successfulJobs": 9, "totalJobs": 9, "strictGateJobId": 145017531833 },
+          { "workflow": "App packages", "runId": 47319412043, "conclusion": "success", "successfulJobs": 18, "totalJobs": 18, "strictGateJobId": 145042618049, "internalNativeStrictGateJobId": 145025075584 }
+        ]
+      },
+      "main": {
+        "sourceRevision": "ebece350e6c4617d1f2cee98b063a1cc58ae6381",
+        "event": "push",
+        "scope": "separate exact-main observation after merge; later outcomes are not inferred from PR success",
+        "runAttempt": 1,
+        "workflows": [
+          { "workflow": "Quality", "runId": 47336203415, "status": "completed", "conclusion": "success", "successfulJobs": 3, "totalJobs": 3, "strictGateJobId": 145054735899, "strictGateConclusion": "success" },
+          { "workflow": "Native runtime", "runId": 47336203349, "status": "pending at observation", "conclusion": null },
+          { "workflow": "App packages", "runId": 47336203503, "status": "completed", "conclusion": "success", "successfulJobs": 18, "totalJobs": 18, "strictGateJobId": 145146213566, "internalNativeStrictGateJobId": 145066773323, "observedAt": "2026-12-04T15:24:00Z" }
+        ]
       },
       "syncProvenance": {
         "executionScope": "GitHub-hosted OHOS-only official --sync followed by --check",
-        "status": "implemented pending exact-source hosted Go PR validation",
+        "status": "OHOS job 145025724160 completed step 18 official sync/check, step 20 ordinary packaging and report upload",
         "manifestFile": "CORE-SOURCE-MANIFEST.json",
         "digestFile": "CORE-SOURCE.sha256",
         "sourceRevision": "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524",
@@ -254,7 +285,7 @@
         "expectedFileCount": 10,
         "expectedCanonicalManifestSha256": "075d71ab737c731414a804c094583484210efeb0ddd045df2e9f045a68c497de",
         "expectedProvenanceSource": "accepted immutable Core merge receipt recorded in meta.coreS3Receipt; expected fields are not an observed Go sync result",
-        "hostedGoManifestReceipt": "pending; no current feature run, job, generated manifest or digest result supplied"
+        "hostedGoManifestReceipt": "report upload succeeded; uploaded manifest bytes and digest remain uninspected"
       },
       "runtimeReceiverWired": false,
       "profileActivation": false
@@ -267,8 +298,8 @@
       "pullRequest": 5,
       "reviewedPrSourceHeadSha": "552f57d416fb63e03f598b2da5f467275d46752f",
       "acceptedMergeSha": "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524",
-      "adoptedByGo": false,
-      "adoptionStatus": "not merged or adopted on Go main 5aaaf4735dbd23253b04d9c725df31e4d60c12d1; feature branch selects this accepted source and implements provenance sync/check pending hosted PR validation; see meta.coreS3Adoption",
+      "adoptedByGo": true,
+      "adoptionStatus": "PR 3 merged at Go main ebece350e6c4617d1f2cee98b063a1cc58ae6381 for source pinning and hosted OHOS sync/check only; see meta.coreS3Adoption; runtime and device acceptance remain pending",
       "acceptedMerge": {
         "sourceSha": "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524",
         "scope": "accepted immutable S3 implementation merge; separate from later Core main documentation",
@@ -376,7 +407,7 @@
         "checksumScope": "recorded by the immutable Core receipt; no artifact downloaded or locally verified"
       },
       "remainingGates": [
-        "Go adoption of the accepted Core merge and exact-source product integration",
+        "Go receiver compiler reachability and exact-source product integration after source-pin adoption",
         "consumer-selected SDK compilation; API 26 evidence does not establish API 24 compatibility",
         "OS identity injection, URI grants and transport, actual runtime stop and cleanup, and preview lifetime",
         "device execution, private release signing and release promotion"
@@ -384,9 +415,12 @@
     },
     "nextDependencyReceipt": {
       "repository": "azurekiln2333/qflistudio-next",
-      "sourceSha": "5fd42d5127c22d735603470436127cfd6da31e37",
-      "evidenceSource": "coordinator-supplied dependency receipt; no CI query in this metadata update",
+      "sourceSha": "a0432acb2e45c242a730c59ebbf6bdb9380d451b",
+      "historicalSourceSha": "5fd42d5127c22d735603470436127cfd6da31e37",
+      "evidenceSource": "coordinator-supplied immutable-tree receipt; no CI query in this metadata update",
       "scope": "dependency status only; accepted Android UID/device harness receipt remains missing",
+      "reusableGateWorkflow": "absent from the verified immutable tree",
+      "authorityStatus": "Amendment 5 remains authoritative. A6 is published for bounded JSON Android product applicability only; Go requirements and the A5 pin remain unchanged.",
       "acceptedAndroidUidHarnessReceipt": false,
       "acceptedDeviceHarnessReceipt": false,
       "unrelatedUiRun": {
@@ -473,8 +507,8 @@
       "hostedReceipt": "pending at freeze; not a statement about later HEAD or CI"
     },
     "integrationPins": {
-      "coreS3": "feature feat/core-s3-receiver-sync-20261204 selects accepted Core source 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 with hosted OHOS-only official sync/check implemented pending hosted PR validation; Go main 5aaaf4735dbd23253b04d9c725df31e4d60c12d1 retains 8e031313ffc8d531c5a6b4d131f721f35da04c86; no main adoption, runtime wiring or profile activation",
-      "next": "Next main 5fd42d5127c22d735603470436127cfd6da31e37 lacks an accepted Android UID/device harness receipt; unrelated UI run success does not satisfy this gate"
+      "coreS3": "PR 3 adopted Core 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 on Go main ebece350e6c4617d1f2cee98b063a1cc58ae6381 for source pinning and hosted OHOS sync/check only; all PR jobs passed, separate main Quality passed and Native/App packages were pending at observation; receiver compiler reachability, runtime wiring and profile activation remain pending",
+      "next": "latest observed Next main a0432acb2e45c242a730c59ebbf6bdb9380d451b lacks the reusable gate workflow in its verified immutable tree; the 5fd42d5 UI-only snapshot remains historical; amendment 5 remains authoritative"
     }
   }
 }

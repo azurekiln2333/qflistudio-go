@@ -188,9 +188,10 @@ flutter build hap --debug --no-pub
 
 PR #2 merged the inactive Go cross-app foundation into `main` as
 `7e463eac2cd88fa824c15fd93cdfdeb8d46b8640`. Its PR source head was
-`c9d30745b85b982602ffb012accd2b6657604e06`. The actual PR checkout SHA
-awaits the coordinator's checkout-log receipt; neither the head SHA nor the
-merge commit is substituted for it.
+`c9d30745b85b982602ffb012accd2b6657604e06`. Checkout verification was pending
+at that receipt. The later Native source job `144706082788` log verifies
+synthetic PR checkout `eb1ae63241bb67dc5e7be7fe6bc8f9f953da6f5f`. This is
+separate from the PR head and actual merge commit.
 
 All jobs in the three PR workflows below succeeded on attempt 1. These are
 foundation source and package receipts. The source-owned A46 package-name
@@ -245,10 +246,10 @@ attempt-1 push `core-check` run `47254204593` passed `9/9` jobs, and
 `core-consumer-check` run `47254204633` passed `2/2`. Core main
 `d45a0415cc66f6a1a6b455c81235efbbeb464103` also passed current-source
 `core-check` run `47303390808` (`9/9`) and
-`core-consumer-check` run `47303390832` (`2/2`). Go has not adopted this source;
-its workflows still pin `8e031313ffc8d531c5a6b4d131f721f35da04c86`.
+`core-consumer-check` run `47303390832` (`2/2`). At that receipt, Go had not
+adopted this source and still pinned `8e031313ffc8d531c5a6b4d131f721f35da04c86`.
 
-Next main `5fd42d5127c22d735603470436127cfd6da31e37` has no accepted Android
+Historical Next main `5fd42d5127c22d735603470436127cfd6da31e37` had no accepted Android
 UID/device gate receipt. Its only returned exact-source run,
 `47266006181`, validates unrelated conversation UI jobs. The Core Want metadata
 projection and revision-2 transport remain proposals. No wire or budget change
@@ -261,26 +262,54 @@ deleted locally and remotely with a lease for
 `c9d30745b85b982602ffb012accd2b6657604e06`. Its detached worktree moved to
 `E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-cross-app-toolchains-20261202`
 with ignored `.trellis/.runtime` preserved. Only local and remote `main` remained
-at that cleanup checkpoint. Subsequent Core S3 adoption uses a separate branch.
+at that cleanup checkpoint. The later PR #3 adoption is recorded below.
 The pre-existing root changes in `.trellis/.template-hashes.json` and `icon/`
 remain untouched. The task remains `in_progress` with `allGreen=false` and is
 not archived.
 
 ## Core S3 source synchronization
 
-The adoption branch selects accepted Core merge
+PR #3 merged at `2026-12-04T12:39:02Z` as Go main
+`ebece350e6c4617d1f2cee98b063a1cc58ae6381`. Its source head was
+`33e05bff22bd9e888d2a406168c02dcf6bbcfe52`. The OHOS job
+`145025724160` checkout log verifies synthetic PR source
+`8cd9a874ed10aab5245e7fa72e13a547733d2389`. These identities are distinct.
+The change adopts accepted Core merge
 `97cad7ed134f6f9f3f1dae00a1a4a51586b4a524` in Quality, App packages and the
 application build helper. The OHOS package job runs that checkout's official
 receiver synchronizer with `--sync`, then `--check`, before building. Both
 commands bind the full Core revision and use `ohos/entry/src/main/ets` as the
 consumer root. The generated tree is `interop/shared/core` below that root.
-The existing App reports retain both command logs and the exact
-`CORE-SOURCE-MANIFEST.json` and `CORE-SOURCE.sha256` provenance files.
+OHOS job `145025724160` completed the official sync/check in step 18, ordinary
+packaging in step 20 and report upload. The upload includes command logs and
+the `CORE-SOURCE-MANIFEST.json` and `CORE-SOURCE.sha256` provenance files.
+Their uploaded bytes and digest were not inspected.
+
+All PR workflows succeeded on attempt 1 at the PR source above:
+
+| PR workflow | Run | Successful jobs | Selected successful jobs |
+| --- | --- | --- | --- |
+| Quality | `47319412054` | `3/3` | Strict `144997825268` |
+| Native runtime | `47319412463` | `9/9` | Strict `145017531833` |
+| App packages | `47319412043` | `18/18` | Strict `145042618049`; internal native strict `145025075584` |
+
+The separate push snapshot targets actual main source
+`ebece350e6c4617d1f2cee98b063a1cc58ae6381`. Quality run `47336203415`
+succeeded with `3/3` jobs, including strict job `145054735899`. Native runtime
+run `47336203349` and App packages run `47336203503` remained pending at this
+observation. The successful PR runs do not replace those main results.
+
+Later main observation at `2026-12-04T15:24:00Z`: App packages `47336203503`, attempt 1, completed/success with all 18 jobs. App strict `145146213566` and internal native strict `145066773323` succeeded. This supersedes the pending App snapshot above. Independent Native runtime `47336203349` still had six successes and two queued iOS jobs at `15:22:04Z`; its strict aggregate remained absent. Full main acceptance remains pending.
 
 This change covers dependency selection, source synchronization and ordinary
-package regression. Hosted PR validation remains pending. The existing ability
+package regression. The existing ability
 does not import or create the receiver, so package success alone does not prove
 receiver compiler reachability or device execution. Go's compile API 26,
 target API 24 and compatible API 18 remain unchanged. Receiver wiring, runtime
 cleanup, actual OS grants and identity, Next UID gates and release acceptance
-remain open. Capability profiles remain inactive.
+remain open. The prior immutable-tree observation of Next main
+`a0432acb2e45c242a730c59ebbf6bdb9380d451b` recorded the reusable gate
+workflow as absent. Next has since published A6 for bounded JSON Android
+product applicability only. Go requirements and the A5 pin remain unchanged.
+Capability profiles remain inactive. A45 remains deferred. The task stays
+`in_progress` with `allGreen=false`.
