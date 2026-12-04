@@ -265,3 +265,22 @@ at that cleanup checkpoint. Subsequent Core S3 adoption uses a separate branch.
 The pre-existing root changes in `.trellis/.template-hashes.json` and `icon/`
 remain untouched. The task remains `in_progress` with `allGreen=false` and is
 not archived.
+
+## Core S3 source synchronization
+
+The adoption branch selects accepted Core merge
+`97cad7ed134f6f9f3f1dae00a1a4a51586b4a524` in Quality, App packages and the
+application build helper. The OHOS package job runs that checkout's official
+receiver synchronizer with `--sync`, then `--check`, before building. Both
+commands bind the full Core revision and use `ohos/entry/src/main/ets` as the
+consumer root. The generated tree is `interop/shared/core` below that root.
+The existing App reports retain both command logs and the exact
+`CORE-SOURCE-MANIFEST.json` and `CORE-SOURCE.sha256` provenance files.
+
+This change covers dependency selection, source synchronization and ordinary
+package regression. Hosted PR validation remains pending. The existing ability
+does not import or create the receiver, so package success alone does not prove
+receiver compiler reachability or device execution. Go's compile API 26,
+target API 24 and compatible API 18 remain unchanged. Receiver wiring, runtime
+cleanup, actual OS grants and identity, Next UID gates and release acceptance
+remain open. Capability profiles remain inactive.

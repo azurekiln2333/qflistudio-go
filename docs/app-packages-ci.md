@@ -204,7 +204,7 @@ APP 打包器会插入 `pack.info`。
 
 | 输入 | 固定值 |
 | --- | --- |
-| 共享内核 | `azurekiln2333/qflistudio-core@8e031313ffc8d531c5a6b4d131f721f35da04c86` |
+| 共享内核 | `azurekiln2333/qflistudio-core@97cad7ed134f6f9f3f1dae00a1a4a51586b4a524` |
 | Flutter-OH | 标签 `3.41.9+ohos-1.0.2`，提交 `62357a93d653bf844f730bb1f4b7cc9e2139d14e`，Dart 3.11.5 |
 | Go | 1.27.1 |
 | OHOS SDK | API 26 命令行工具 `26.0.0.821` |
@@ -220,6 +220,18 @@ OHOS SDK 分为两个下载包。
 任务检查每个下载包的 SHA-256。
 工作流使用的 Actions 固定到提交 SHA。
 仓库不提交 SDK、工具链和缓存。
+
+OHOS 任务使用固定内核的同步工具。
+工具先同步接收器源码。
+工具随后校验来源。
+目标目录如下。
+
+`ohos/entry/src/main/ets/interop/shared/core/`
+
+报告保留两次调用的日志。
+报告保留来源清单和摘要。
+此步骤验证源码同步。
+接收器接线和设备验证仍待完成。
 
 ## OHOS 签名配置
 
