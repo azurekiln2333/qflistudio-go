@@ -28,7 +28,7 @@ from inspect_go_catalog_hap import SYMBOLS
 
 APP_NAME = "qfligoshift"
 OHOS_BUNDLE_NAME = "com.azurekiln.qfli.go"
-CORE_COMMIT = "8e031313ffc8d531c5a6b4d131f721f35da04c86"
+CORE_COMMIT = "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524"
 CORE_DIRECTORY = "qflistudio-core"
 FLUTTER_REPOSITORY = "https://gitcode.com/CPF-Flutter/flutter_flutter.git"
 FLUTTER_TAG = "3.41.9+ohos-1.0.2"

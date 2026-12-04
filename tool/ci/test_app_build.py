@@ -9,6 +9,7 @@ from pathlib import Path
 import platform
 import plistlib
 import re
+import shlex
 import struct
 import subprocess
 import sys
@@ -643,6 +644,61 @@ class ApplicationPackageTests(unittest.TestCase):
         self.assertIn('test "$NATIVE_RESULT" = success', app_gate)
         self.assertIn('test "$PACKAGE_RESULT" = success', app_gate)
         self.assertIn('test "$TOOLCHAIN_RESULT" = success', app_gate)
+
+    def test_workflows_and_package_helper_pin_the_accepted_core_revision(self):
+        accepted_core = "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524"
+        self.assertEqual(ci.CORE_COMMIT, accepted_core)
+        for filename, variable in (("quality.yml", "CORE_REF"),
+                                   ("app-packages.yml", "CORE_REVISION")):
+            with self.subTest(workflow=filename):
+                workflow = (ci.ROOT / ".github/workflows" / filename).read_text(encoding="utf-8")
+                environment = re.search(r"(?ms)^env:\n(.*?)(?=^\S|\Z)", workflow)
+                self.assertIsNotNone(environment, "The Core pin must be a workflow environment value")
+                pins = re.findall(r"(?m)^  " + variable + r": ([0-9a-f]{40})$",
+                                  environment.group(1))
+                self.assertEqual(pins, [accepted_core])
+
+    def test_ohos_package_syncs_and_checks_the_pinned_core_receiver_before_build(self):
+        workflow = (ci.ROOT / ".github/workflows/app-packages.yml").read_text(encoding="utf-8")
+        package = re.search(r"(?ms)^  package:\n(.*?)(?=^  \S|\Z)", workflow)
+        self.assertIsNotNone(package, "App packages must retain the package job")
+        steps = re.findall(r"(?ms)^      - name: (.*?)(?=^      - name: |\Z)",
+                           package.group(1))
+        script = "../qflistudio-core/tool/interop/sync_ohos_receiver.py"
+        sync_steps = [(index, step) for index, step in enumerate(steps) if script in step]
+        self.assertEqual(len(sync_steps), 1, "Use one official Core receiver sync/check step")
+        sync_index, sync_step = sync_steps[0]
+        self.assertRegex(sync_step, r"(?m)^        if: matrix.platform == 'ohos'$")
+        self.assertIn("          set -euo pipefail\n", sync_step)
+        self.assertNotIn("continue-on-error:", sync_step)
+
+        prepare = [index for index, step in enumerate(steps)
+                   if "../qflistudio-core/tool/ci/prepare_flutter_core.py" in step]
+        build = [index for index, step in enumerate(steps)
+                 if "run: python tool/ci/app_build.py build\n" in step]
+        self.assertEqual(len(prepare), 1)
+        self.assertEqual(len(build), 1)
+        self.assertLess(prepare[0], sync_index, "Prepare Core before synchronizing its receiver")
+        self.assertLess(sync_index, build[0], "Verify receiver sources before building the app")
+
+        commands = [shlex.split(line.strip())
+                    for line in re.sub(r"\\\n\s*", " ", sync_step).splitlines()
+                    if script in line]
+        self.assertEqual(len(commands), 2, "Synchronize once, then check the resulting source tree")
+        for mode, command in zip(("--sync", "--check"), commands):
+            with self.subTest(mode=mode):
+                arguments = command[:command.index("|")] if "|" in command else command
+                if arguments[-1:] == ["2>&1"]:
+                    arguments = arguments[:-1]
+                self.assertEqual(arguments[:3], ["python", "-B", script])
+                arguments = arguments[3:]
+                self.assertCountEqual(arguments, [mode, "--core-root", "../qflistudio-core",
+                                                  "--core-ref", "$CORE_REVISION",
+                                                  "--consumer-root", "ohos/entry/src/main/ets"])
+                pairs = list(zip(arguments, arguments[1:]))
+                self.assertIn(("--core-root", "../qflistudio-core"), pairs)
+                self.assertIn(("--core-ref", "$CORE_REVISION"), pairs)
+                self.assertIn(("--consumer-root", "ohos/entry/src/main/ets"), pairs)
 
     def test_release_descriptor_matches_the_exact_flat_mobile_upload_contract(self):
         descriptor = json.loads((ci.ROOT / ".github/release-artifacts.json").read_text(encoding="utf-8"))
