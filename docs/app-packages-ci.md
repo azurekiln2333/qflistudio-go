@@ -223,7 +223,7 @@ OHOS SDK 分为两个下载包。
 
 OHOS 任务使用固定内核的同步工具。
 工具先同步接收器源码。
-工具随后校验来源。
+工具随后检查来源。
 目标目录如下。
 
 `ohos/entry/src/main/ets/interop/shared/core/`
