@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/cloud-only-execution.md","reason":"Require current SHA, run, attempt and job evidence"}
+{"file":".trellis/spec/backend/go-entry-selection.md","reason":"Cover selected entry and local imports"}
+{"file":".trellis/spec/backend/mobile-release-contract.md","reason":"Protect ordinary Android and OHOS outputs"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Check driver, receiver, package and release boundaries"}

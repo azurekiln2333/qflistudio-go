@@ -1,0 +1,130 @@
+{
+  "id": "cross-app-toolchains",
+  "name": "cross-app-toolchains",
+  "title": "Run Go projects from QFLIStudio Next",
+  "description": "Deliver the Go Android and OpenHarmony Yaegi adapters, package provenance and hosted acceptance for the frozen Next cross-app contract.",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P1",
+  "creator": "lichengyu",
+  "assignee": "lichengyu",
+  "createdAt": "2026-12-02",
+  "completedAt": null,
+  "branch": "feat/cross-app-toolchains-20261202",
+  "base_branch": "main",
+  "worktree_path": "E:/MyNewProjects/Temp/qflistudio-go-cross-app-toolchains-20261202",
+  "commit": null,
+  "pr_url": "https://github.com/azurekiln2333/qflistudio-go/pull/2",
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "READY: five task documents adopt Next revision 1 amendment 5 at 67b384e0be946af43796852ceb920f15ee0b5c42; design blob 40c81bc0e2da3c9339ecaab8c0069627d92c637a; implementation blob cc147c9026accc8ce5632305d81b9c73c28178cc; review receipt blob 2a0be7a9317f6caf8ad8f40047a21e12ffec86a0. Amendments 3 and 4 remain current normative rules; only their authority receipts and old CI receipts are historical. Amendment 5 adopts decoded lease.packageName grammar and separate syntax, identity and correlation stages. A46 and exact-source native hosted validation remain pending. A45 remains deferred while profiles are inactive, asset inventories empty and artifact events absent. Retained Core source pin 8e031313ffc8d531c5a6b4d131f721f35da04c86 is source metadata, not an accepted green Core S3 receipt. Next green UID harness, verifier and workflow receipt remains undelivered. Task stays in_progress and allGreen=false. No schema, version or availability change. Root alone owns Git and CI dispatch. Historical source and CI records are retained.",
+  "meta": {
+    "contractSha": "67b384e0be946af43796852ceb920f15ee0b5c42",
+    "contractRevision": 1,
+    "contractAmendment": 5,
+    "predecessorContractSha": "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd",
+    "contractDesignBlob": "40c81bc0e2da3c9339ecaab8c0069627d92c637a",
+    "contractImplementationBlob": "cc147c9026accc8ce5632305d81b9c73c28178cc",
+    "contractReviewReceiptBlob": "2a0be7a9317f6caf8ad8f40047a21e12ffec86a0",
+    "historicalAmendment4": {
+      "contractSha": "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd",
+      "predecessorContractSha": "2ceb001003b4185b01544242116bb7fb0d07e1e4",
+      "contractDesignBlob": "9ea3fe76c25afe3e007d338c06b15d4dd84892fc",
+      "contractReviewReceiptBlob": "27c4f89bedd1c6d46b339a46710f60f7a3716728",
+      "scope": "historical authority receipt; amendment 4 opaque ASCII rules remain current"
+    },
+    "documentHandoff": {
+      "status": "READY",
+      "frozenAt": "2026-12-04",
+      "scope": "five assigned task documents only",
+      "files": [
+        "prd.md",
+        "design.md",
+        "implement.md",
+        "task.json",
+        "research/android-driver.md"
+      ],
+      "snapshotLease": "amendment 2 unchanged",
+      "amendment3Status": "ABI, semantic-NUL, canonical-byte and queryModes rules remain current; authority receipt and old CI receipts remain historical",
+      "amendment4": "opaque ASCII tokens only; no schema/version/availability changes",
+      "amendment5": "decoded lease.packageName fullmatch and 3..223 UTF-8 bytes; separate syntax/identity/correlation stages; no schema/version/availability changes",
+      "A45": "deferred; Go profiles inactive, asset inventories empty, artifact events absent",
+      "A46": "pending; requires exact-source GitHub-hosted packageName syntax and stage vectors",
+      "packageNameSource": "implemented in native/toolchain/request.cpp, request.h, request_test.cpp and driver_test.py; independent source review reported 0 blockers; C++ driver boundary, not Yaegi runtime worker",
+      "nativeSourceValidation": "pending; no exact-source amendment 5 hosted receipt supplied",
+      "foundationMerge": "inactive Go foundation may merge after exact-head required CI succeeds; external pins and device acceptance remain full-task gates",
+      "verification": "document read-back only; automated validation pending on GitHub",
+      "gitExecutor": "root",
+      "allGreen": false
+    },
+    "receiverSourceStatus": {
+      "reviewedCoreCandidate": "009fbc3c23860780f9383a4c994fa95b3334b6b8",
+      "retainedCoreSourcePin": "8e031313ffc8d531c5a6b4d131f721f35da04c86",
+      "status": "earlier reviewed candidate superseded missing-receiver-source status and remains historical source evidence; current workflow source pin is source metadata only; accepted green Core S3 receipt not delivered"
+    },
+    "historicalNativeSource": {
+      "sourceSha": "49d4c7bef1b9306a377dc91ed20eefcf1f62a3e1",
+      "workflow": "native-runtime.yml",
+      "runId": 47022161543,
+      "runAttempt": 1,
+      "runConclusion": "cancelled",
+      "jobId": 143966372794,
+      "jobName": "Native source tests",
+      "jobConclusion": "success",
+      "runner": "ubuntu-24.04",
+      "requestRegular": "6/6",
+      "requestAsanUbsan": "6/6",
+      "eventsRegular": "9/9",
+      "eventsAsanUbsan": "9/9",
+      "helperPassed": 119,
+      "helperSkipped": 1,
+      "scope": "historical source-only; not amendment 3, installed execution, uncommitted helpers or release proof"
+    },
+    "retainedNativeFailure": {
+      "sourceSha": "93110d32fda05da0f857929645db44588a831449",
+      "workflow": "native-runtime.yml",
+      "runId": 47025315563,
+      "runAttempt": 1,
+      "runConclusion": "failure",
+      "jobId": 143979841336,
+      "jobName": "Native source tests",
+      "jobConclusion": "failure",
+      "failure": "worker raw-output fixture imports unsupported syscall; vendored runtime and toolchain race steps failed; downstream native builds skipped"
+    },
+    "rootTestFix": {
+      "sourceSha": "4d9c26cc36d191219bc1ce35e8e2d2e332f27a84",
+      "title": "test(runtime): exercise raw descriptors through supported os API",
+      "pushStatus": "root confirmed pushed",
+      "objectStatus": "exact local Git object read",
+      "greenReceipt": "no exact-fix-source receipt supplied; descendant 966ac8b source job 144015814629 succeeded"
+    },
+    "historicalWorkerSource": {
+      "sourceSha": "966ac8b2c719ed2df2f32edbeff3879a7821421b",
+      "workflow": "native-runtime.yml",
+      "runId": 47036737780,
+      "runAttempt": 1,
+      "runConclusion": "cancelled",
+      "jobId": 144015814629,
+      "jobName": "Native source tests",
+      "jobConclusion": "success",
+      "allStepConclusions": "success",
+      "runner": "ubuntu-24.04",
+      "scope": "historical source-only; not handoff driver, amendment 4 or installed execution/release proof"
+    },
+    "handoffSourceSnapshot": {
+      "sourceSha": "2b4016f38db59db5930db3d6ed268c718863c75f",
+      "observedAt": "2026-12-03",
+      "pushStatus": "root confirmed pushed at handoff",
+      "driverAndAbiAmendment": "committed under historical amendment 3",
+      "hostedReceipt": "pending at freeze; not a statement about later HEAD or CI"
+    },
+    "integrationPins": {
+      "coreS3": "retained source pin 8e031313ffc8d531c5a6b4d131f721f35da04c86; accepted green implementation receipt not delivered",
+      "next": "green UID harness/verifier/workflow receipt not delivered"
+    }
+  }
+}

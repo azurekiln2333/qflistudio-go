@@ -223,6 +223,7 @@ type Interpreter struct {
 	debugger *Debugger
 
 	sourceFunctions sourceFunctionRegistry
+	preparedSources *[]preparedSourcePackage // opt-in initialization queue
 }
 
 const (

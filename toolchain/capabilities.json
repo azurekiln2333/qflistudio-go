@@ -1,0 +1,1 @@
+{"language":"go","languages":["go"],"platforms":{"android":{"actions":[],"commands":{},"delivery":"none","nestedPath":false,"presentation":"caller"},"ohos":{"actions":[],"commands":{},"delivery":"none","nestedPath":false,"presentation":"receiver"}},"protocol":"qfli-toolchain/1","revision":1,"schema":1}

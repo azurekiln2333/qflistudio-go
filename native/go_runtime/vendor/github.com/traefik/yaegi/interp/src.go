@@ -146,6 +146,16 @@ func (interp *Interpreter) importSrc(rPath, importPath string, skipTest bool) (s
 	interp.frame.mutex.Unlock()
 	interp.mutex.Unlock()
 
+	if interp.preparedSources != nil {
+		if m := gs.sym[mainID]; pkgName == mainID && m != nil && skipTest {
+			initNodes = append(initNodes, m.node)
+		}
+		*interp.preparedSources = append(*interp.preparedSources, preparedSourcePackage{
+			roots: rootNodes, scope: gs, initializers: initNodes,
+		})
+		return pkgName, nil
+	}
+
 	// Once all package sources have been parsed, execute entry points then init functions.
 	for _, n := range rootNodes {
 		if err = genRun(n); err != nil {
