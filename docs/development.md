@@ -293,13 +293,41 @@ All PR workflows succeeded on attempt 1 at the PR source above:
 | Native runtime | `47319412463` | `9/9` | Strict `145017531833` |
 | App packages | `47319412043` | `18/18` | Strict `145042618049`; internal native strict `145025075584` |
 
-The separate push snapshot targets actual main source
+The historical separate push snapshot targets actual main source
 `ebece350e6c4617d1f2cee98b063a1cc58ae6381`. Quality run `47336203415`
 succeeded with `3/3` jobs, including strict job `145054735899`. Native runtime
-run `47336203349` and App packages run `47336203503` remained pending at this
-observation. The successful PR runs do not replace those main results.
+run `47336203349` and App packages run `47336203503` remained pending at that
+observation. The successful PR runs did not replace those main results.
 
-Later main observation at `2026-12-04T15:24:00Z`: App packages `47336203503`, attempt 1, completed/success with all 18 jobs. App strict `145146213566` and internal native strict `145066773323` succeeded. This supersedes the pending App snapshot above. Independent Native runtime `47336203349` still had six successes and two queued iOS jobs at `15:22:04Z`; its strict aggregate remained absent. Full main acceptance remains pending.
+Historical main observation at `2026-12-04T15:24:00Z`: App packages `47336203503`, attempt 1, completed/success with all 18 jobs. App strict `145146213566` and internal native strict `145066773323` succeeded. This superseded the pending App snapshot above. Independent Native runtime `47336203349` still had six successes and two queued iOS jobs at `15:22:04Z`; its strict aggregate remained absent. The final merge-source receipt below supersedes these pending states.
+
+### PR #3 final merge-source receipt and disposition
+
+Root supplied the final exact-source receipts for actual merge
+`ebece350e6c4617d1f2cee98b063a1cc58ae6381`. All three main workflows completed
+successfully on attempt 1, with all `30/30` jobs successful:
+
+| Main workflow | Run / attempt | Successful jobs | Successful strict jobs |
+| --- | --- | --- | --- |
+| Quality | `47336203415` / `1` | `3/3` | `145054735899` |
+| Native runtime | `47336203349` / `1` | `9/9` | `145172048649` |
+| App packages | `47336203503` / `1` | `18/18` | App `145146213566`; internal native `145066773323` |
+
+After clean preflight and integration, root removed
+`feat/core-s3-receiver-sync-20261204` locally and remotely. Remote deletion
+used an exact lease. Root detached the worktree at
+`33e05bff22bd9e888d2a406168c02dcf6bbcfe52` and moved it intact to
+`E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-core-s3-sync-20261204`.
+The PR body directory moved intact to
+`E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-core-s3-sync-pr-20261204`.
+These are root-supplied preservation receipts, not cleanup by this document
+worker. No new CI query or automated validation accompanies this update.
+
+Latest canonical main is `d047869b036791fbeb198da87f62272b27139a2b`.
+Its exact-source Native runtime and App packages checks remain pending in the
+separate coordinator receipt. The PR #3 merge-source success does not validate
+that later revision. The completed slice covers pinning, source synchronization
+and ordinary package regression only, not runtime or device acceptance.
 
 This change covers dependency selection, source synchronization and ordinary
 package regression. The existing ability

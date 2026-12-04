@@ -21,7 +21,7 @@
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "PR 3 merged at 2026-12-04T12:39:02Z as Go main ebece350e6c4617d1f2cee98b063a1cc58ae6381. It adopts Core 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 for source pinning and hosted OHOS sync/check only. All 30 PR jobs passed at attempt 1. The separate main observation has Quality and App packages success (18/18 observed 2026-12-04T15:24:00Z); Native runtime remains pending. meta.coreS3Adoption records head, verified synthetic checkout, actual merge and exact runs. PR 2 synthetic checkout eb1ae63241bb67dc5e7be7fe6bc8f9f953da6f5f is now verified from source job 144706082788, distinct from actual merge 7e463eac2cd88fa824c15fd93cdfdeb8d46b8640. Historical Core and Go receipts remain in their dated scopes. Latest observed Next main a0432acb2e45c242a730c59ebbf6bdb9380d451b was recorded as lacking the reusable gate workflow in its verified immutable tree. Amendment 5 remains authoritative. A6 is published for bounded JSON Android product applicability only; Go requirements and the A5 pin remain unchanged. Receiver compiler reachability, runtime wiring, device execution, signing and release remain pending. Source-owned A46 has hosted success; full cross-owner A46 remains pending. A45 is deferred and all profiles remain inactive. The task stays in_progress with allGreen=false and is not archived. Root owns Git, CI and cleanup. documentHandoff remains historical.",
+  "notes": "PR 3 merged at 2026-12-04T12:39:02Z as Go main ebece350e6c4617d1f2cee98b063a1cc58ae6381. It adopts Core 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 for source pinning and hosted OHOS sync/check only. All 30 PR jobs passed at attempt 1. The final exact merge-source main receipt has Quality 3/3, Native runtime 9/9 and App packages 18/18 completed/success on attempt 1, including strict jobs. Root retired the PR 3 branch and moved the detached worktree and PR body directory intact to ARecyclerBin after clean preflight and integration. Historical pending observations are retained separately. Latest canonical main d047869b036791fbeb198da87f62272b27139a2b has separate pending Native/App checks and is not covered by the merge receipt. meta.coreS3Adoption records head, verified synthetic checkout, actual merge and exact runs. PR 2 synthetic checkout eb1ae63241bb67dc5e7be7fe6bc8f9f953da6f5f is now verified from source job 144706082788, distinct from actual merge 7e463eac2cd88fa824c15fd93cdfdeb8d46b8640. Historical Core and Go receipts remain in their dated scopes. Latest observed Next main a0432acb2e45c242a730c59ebbf6bdb9380d451b was recorded as lacking the reusable gate workflow in its verified immutable tree. Amendment 5 remains authoritative. A6 is published for bounded JSON Android product applicability only; Go requirements and the A5 pin remain unchanged. Receiver compiler reachability, runtime wiring, device execution, signing and release remain pending. Source-owned A46 has hosted success; full cross-owner A46 remains pending. A45 is deferred and all profiles remain inactive. The task stays in_progress with allGreen=false and is not archived. Root owns Git, CI and cleanup. documentHandoff remains historical.",
   "meta": {
     "contractSha": "67b384e0be946af43796852ceb920f15ee0b5c42",
     "contractRevision": 1,
@@ -235,9 +235,9 @@
     "coreS3Adoption": {
       "scope": "merged main source pinning and hosted OHOS receiver provenance synchronization only; not receiver compiler reachability, runtime wiring or capability activation",
       "selectedSourceSha": "97cad7ed134f6f9f3f1dae00a1a4a51586b4a524",
-      "sourceStatus": "merged after all 30 exact-source PR jobs succeeded on attempt 1",
+      "sourceStatus": "merged after all 30 exact-source PR jobs succeeded on attempt 1; all 30 exact merge-source main jobs also completed successfully on attempt 1",
       "branch": "feat/core-s3-receiver-sync-20261204",
-      "branchScope": "historical PR 3 branch; no branch-cleanup receipt supplied here",
+      "branchScope": "historical PR 3 branch; root confirmed local and exact-lease remote deletion after clean preflight and integration; see disposition",
       "prStatus": "merged",
       "pullRequest": 3,
       "mergedAt": "2026-12-04T12:39:02Z",
@@ -267,13 +267,58 @@
       "main": {
         "sourceRevision": "ebece350e6c4617d1f2cee98b063a1cc58ae6381",
         "event": "push",
-        "scope": "separate exact-main observation after merge; later outcomes are not inferred from PR success",
+        "scope": "final exact PR 3 merge-source main receipt for pin/source-sync and ordinary package regression only; not later canonical main or runtime/device acceptance",
+        "evidenceSource": "root-supplied final verification; no new CI query by this document worker",
         "runAttempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "allJobsSuccess": true,
+        "successfulJobs": 30,
+        "totalJobs": 30,
         "workflows": [
-          { "workflow": "Quality", "runId": 47336203415, "status": "completed", "conclusion": "success", "successfulJobs": 3, "totalJobs": 3, "strictGateJobId": 145054735899, "strictGateConclusion": "success" },
-          { "workflow": "Native runtime", "runId": 47336203349, "status": "pending at observation", "conclusion": null },
-          { "workflow": "App packages", "runId": 47336203503, "status": "completed", "conclusion": "success", "successfulJobs": 18, "totalJobs": 18, "strictGateJobId": 145146213566, "internalNativeStrictGateJobId": 145066773323, "observedAt": "2026-12-04T15:24:00Z" }
+          { "workflow": "Quality", "runId": 47336203415, "runAttempt": 1, "status": "completed", "conclusion": "success", "successfulJobs": 3, "totalJobs": 3, "strictGateJobId": 145054735899, "strictGateConclusion": "success" },
+          { "workflow": "Native runtime", "runId": 47336203349, "runAttempt": 1, "status": "completed", "conclusion": "success", "successfulJobs": 9, "totalJobs": 9, "strictGateJobId": 145172048649, "strictGateConclusion": "success" },
+          { "workflow": "App packages", "runId": 47336203503, "runAttempt": 1, "status": "completed", "conclusion": "success", "successfulJobs": 18, "totalJobs": 18, "strictGateJobId": 145146213566, "strictGateConclusion": "success", "internalNativeStrictGateJobId": 145066773323, "internalNativeStrictGateConclusion": "success", "observedAt": "2026-12-04T15:24:00Z" }
+        ],
+        "historicalObservations": [
+          {
+            "scope": "historical initial post-merge snapshot; superseded by the root-supplied final merge-source receipt",
+            "quality": "47336203415 completed/success 3/3, strict 145054735899 success",
+            "nativeRuntime": "47336203349 pending at observation",
+            "appPackages": "47336203503 pending at observation"
+          },
+          {
+            "scope": "historical later snapshot; not the current merge-source summary",
+            "nativeObservedAt": "2026-12-04T15:22:04Z",
+            "nativeRuntime": "47336203349 had six successes, two queued iOS jobs and no strict aggregate",
+            "appObservedAt": "2026-12-04T15:24:00Z",
+            "appPackages": "47336203503 completed/success 18/18, strict 145146213566 and internal native strict 145066773323 success"
+          }
         ]
+      },
+      "latestCanonicalMain": {
+        "sourceRevision": "d047869b036791fbeb198da87f62272b27139a2b",
+        "scope": "separate root-supplied later canonical main observation; not validated by the PR 3 merge-source receipt",
+        "evidenceSource": "coordinator-supplied pending states; no new CI query",
+        "workflows": [
+          { "workflow": "Native runtime", "status": "pending at supplied observation", "conclusion": null },
+          { "workflow": "App packages", "status": "pending at supplied observation", "conclusion": null }
+        ]
+      },
+      "disposition": {
+        "status": "completed after exact merge-source main green, clean preflight and integration",
+        "evidenceSource": "root-supplied preservation and disposition receipt; no cleanup by this document worker",
+        "owner": "root",
+        "historicalBranchName": "feat/core-s3-receiver-sync-20261204",
+        "localBranchDeleted": true,
+        "remoteBranchDeleted": true,
+        "remoteBranchDeletion": "exact-lease deletion confirmed by root",
+        "worktree": "detached and moved intact",
+        "worktreeHeadSha": "33e05bff22bd9e888d2a406168c02dcf6bbcfe52",
+        "recycledWorktreePath": "E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-core-s3-sync-20261204",
+        "prBodyDirectory": "moved intact",
+        "recycledPrBodyDirectoryPath": "E:/MyNewProjects/Temp/ARecyclerBin/qflistudio-go-core-s3-sync-pr-20261204",
+        "taskArchive": false
       },
       "syncProvenance": {
         "executionScope": "GitHub-hosted OHOS-only official --sync followed by --check",
@@ -507,7 +552,7 @@
       "hostedReceipt": "pending at freeze; not a statement about later HEAD or CI"
     },
     "integrationPins": {
-      "coreS3": "PR 3 adopted Core 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 on Go main ebece350e6c4617d1f2cee98b063a1cc58ae6381 for source pinning and hosted OHOS sync/check only; all PR jobs passed, separate main Quality passed and Native/App packages were pending at observation; receiver compiler reachability, runtime wiring and profile activation remain pending",
+      "coreS3": "PR 3 adopted Core 97cad7ed134f6f9f3f1dae00a1a4a51586b4a524 on Go main ebece350e6c4617d1f2cee98b063a1cc58ae6381 for source pinning and hosted OHOS sync/check only; all PR jobs passed and all 30 exact merge-source main jobs completed successfully on attempt 1, including all strict gates; historical pending snapshots remain in coreS3Adoption.main.historicalObservations; root completed PR 3 branch retirement and intact worktree/PR-body recycling; later canonical main d047869b036791fbeb198da87f62272b27139a2b has separate pending Native/App checks; receiver compiler reachability, runtime wiring and profile activation remain pending",
       "next": "latest observed Next main a0432acb2e45c242a730c59ebbf6bdb9380d451b lacks the reusable gate workflow in its verified immutable tree; the 5fd42d5 UI-only snapshot remains historical; amendment 5 remains authoritative"
     }
   }
