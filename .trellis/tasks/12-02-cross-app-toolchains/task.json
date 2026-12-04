@@ -21,7 +21,7 @@
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "READY: five task documents adopt Next revision 1 amendment 5 at 67b384e0be946af43796852ceb920f15ee0b5c42; design blob 40c81bc0e2da3c9339ecaab8c0069627d92c637a; implementation blob cc147c9026accc8ce5632305d81b9c73c28178cc; review receipt blob 2a0be7a9317f6caf8ad8f40047a21e12ffec86a0. Amendments 3 and 4 remain current normative rules; only their authority receipts and old CI receipts are historical. Amendment 5 adopts decoded lease.packageName grammar and separate syntax, identity and correlation stages. A46 and exact-source native hosted validation remain pending. A45 remains deferred while profiles are inactive, asset inventories empty and artifact events absent. Retained Core source pin 8e031313ffc8d531c5a6b4d131f721f35da04c86 is source metadata, not an accepted green Core S3 receipt. Next green UID harness, verifier and workflow receipt remains undelivered. Task stays in_progress and allGreen=false. No schema, version or availability change. Root alone owns Git and CI dispatch. Historical source and CI records are retained.",
+  "notes": "PR 2 merged the inactive Go foundation at main 7e463eac2cd88fa824c15fd93cdfdeb8d46b8640 from PR head c9d30745b85b982602ffb012accd2b6657604e06. All jobs in PR attempt-1 Quality 47233403572, Native runtime 47233403474 and App packages 47233403586 succeeded. Actual PR checkout SHA awaits the coordinator's log receipt. Main attempt-1 Quality 47266997389, Native runtime 47266997396 and App packages 47266997445 all completed successfully on source 7e463eac2cd88fa824c15fd93cdfdeb8d46b8640. Current evidence is meta.goFoundationMergeReceipt; documentHandoff is a historical freeze. Source-owned A46 checks have hosted success; full cross-owner A46 remains pending. A45 is deferred and all capabilities remain inactive. Retained Core pin 8e031313ffc8d531c5a6b4d131f721f35da04c86 and Next A5 contract 67b384e0be946af43796852ceb920f15ee0b5c42 do not establish accepted implementation, device or release gates. Task stays in_progress and allGreen=false. Branch/worktree disposition is planned pending latest-main green; task is not archived. Root owns Git, CI and cleanup.",
   "meta": {
     "contractSha": "67b384e0be946af43796852ceb920f15ee0b5c42",
     "contractRevision": 1,
@@ -39,6 +39,8 @@
     },
     "documentHandoff": {
       "status": "READY",
+      "recordKind": "historical document freeze",
+      "pendingStatesScope": "as observed at the document freeze; current foundation evidence is meta.goFoundationMergeReceipt",
       "frozenAt": "2026-12-04",
       "scope": "five assigned task documents only",
       "files": [
@@ -60,6 +62,107 @@
       "verification": "document read-back only; automated validation pending on GitHub",
       "gitExecutor": "root",
       "allGreen": false
+    },
+    "goFoundationMergeReceipt": {
+      "scope": "inactive Go foundation only; not full cross-app task acceptance",
+      "evidenceSource": "coordinator-supplied GitHub run and job receipts",
+      "pullRequest": 2,
+      "mergeCommit": "7e463eac2cd88fa824c15fd93cdfdeb8d46b8640",
+      "retainedCoreSourcePin": "8e031313ffc8d531c5a6b4d131f721f35da04c86",
+      "nextContractSha": "67b384e0be946af43796852ceb920f15ee0b5c42",
+      "pr": {
+        "sourceHeadSha": "c9d30745b85b982602ffb012accd2b6657604e06",
+        "checkoutSha": null,
+        "checkoutShaStatus": "pending coordinator checkout-log receipt; not inferred from PR head or merge commit",
+        "allJobsSuccess": true,
+        "workflows": [
+          {
+            "workflow": "Quality",
+            "runId": 47233403572,
+            "runAttempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "successfulJobs": 3,
+            "totalJobs": 3,
+            "strictGateJobId": 144719415530
+          },
+          {
+            "workflow": "Native runtime",
+            "runId": 47233403474,
+            "runAttempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "successfulJobs": 9,
+            "totalJobs": 9,
+            "sourceJobId": 144706082788,
+            "strictGateJobId": 144727512188
+          },
+          {
+            "workflow": "App packages",
+            "runId": 47233403586,
+            "runAttempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "successfulJobs": 18,
+            "totalJobs": 18,
+            "inactiveFoundationJobId": 144801481835,
+            "internalNativeStrictGateJobId": 144801433883,
+            "strictGateJobId": 144814495576
+          }
+        ]
+      },
+      "main": {
+        "sourceSha": "7e463eac2cd88fa824c15fd93cdfdeb8d46b8640",
+        "conclusion": "success",
+        "terminalEvidence": "all three main workflows completed successfully on the exact merge source; strict aggregate jobs succeeded",
+        "workflows": [
+          {
+            "workflow": "Quality",
+            "runId": 47266997389,
+            "runAttempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "successfulJobs": 3,
+            "totalJobs": 3,
+            "strictGateJobId": 144821792939
+          },
+          {
+            "workflow": "Native runtime",
+            "runId": 47266997396,
+            "runAttempt": 1,
+            "conclusion": "success",
+            "status": "completed",
+            "successfulJobs": 9,
+            "totalJobs": 9,
+            "strictGateJobId": 144843158714
+          },
+          {
+            "workflow": "App packages",
+            "runId": 47266997445,
+            "runAttempt": 1,
+            "conclusion": "success",
+            "status": "completed",
+            "successfulJobs": 18,
+            "totalJobs": 18,
+            "strictGateJobId": 144850060078
+          }
+        ]
+      },
+      "acceptanceScope": {
+        "sourceOwnedA46": "hosted success in the PR foundation source scope",
+        "crossOwnerA46": "pending",
+        "A45": "deferred; actions empty, asset inventories empty, artifact events absent",
+        "capabilities": "all cross-app profiles inactive",
+        "externalGates": "no accepted Core S3, Next implementation, device, signing or release receipt",
+        "allGreen": false
+      },
+      "disposition": {
+        "status": "planned pending latest-main green",
+        "branchPointers": "unchanged by this receipt",
+        "worktree": "recycling planned; not performed",
+        "taskArchive": "not archived",
+        "owner": "root"
+      }
     },
     "receiverSourceStatus": {
       "reviewedCoreCandidate": "009fbc3c23860780f9383a4c994fa95b3334b6b8",

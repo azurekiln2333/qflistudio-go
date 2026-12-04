@@ -183,3 +183,47 @@ flutter build hap --debug --no-pub
 - [GNU General Public License v3.0](../LICENSE)
 
 单独声明许可证的内容沿用原许可证。
+
+## Go cross-app foundation merge receipt
+
+PR #2 merged the inactive Go cross-app foundation into `main` as
+`7e463eac2cd88fa824c15fd93cdfdeb8d46b8640`. Its PR source head was
+`c9d30745b85b982602ffb012accd2b6657604e06`. The actual PR checkout SHA
+awaits the coordinator's checkout-log receipt; neither the head SHA nor the
+merge commit is substituted for it.
+
+All jobs in the three PR workflows below succeeded on attempt 1. These are
+foundation source and package receipts. The source-owned A46 package-name
+checks have hosted success; full cross-owner A46 acceptance remains pending.
+
+| PR workflow | Run / attempt | Successful jobs | Selected successful job IDs |
+| --- | --- | --- | --- |
+| Quality | `47233403572` / `1` | `3/3` | Strict gate `144719415530` |
+| Native runtime | `47233403474` / `1` | `9/9` | Source `144706082788`; strict gate `144727512188` |
+| App packages | `47233403586` / `1` | `18/18` | Inactive foundation `144801481835`; internal native strict gate `144801433883`; app strict gate `144814495576` |
+
+The separate post-merge receipts below target actual `main` source
+`7e463eac2cd88fa824c15fd93cdfdeb8d46b8640`. All three main workflows completed
+successfully on attempt 1, including their strict aggregate jobs.
+
+| Main workflow | Run / attempt | Successful jobs | Strict aggregate |
+| --- | --- | --- | --- |
+| Quality | `47266997389` / `1` | `3/3` | `144821792939` |
+| Native runtime | `47266997396` / `1` | `9/9` | `144843158714` |
+| App packages | `47266997445` / `1` | `18/18` | `144850060078` |
+
+The retained Core source pin is
+`8e031313ffc8d531c5a6b4d131f721f35da04c86`. The active Next amendment 5
+contract is `67b384e0be946af43796852ceb920f15ee0b5c42`. These pins do not
+establish accepted Core S3 or Next implementation, device execution, central
+signing or release eligibility. All cross-app capability profiles remain
+inactive. A45 remains deferred for empty actions, empty asset inventories and
+absent artifact events.
+
+The cross-app task remains `in_progress` with `allGreen=false`. Its earlier
+document handoff is a historical freeze; the current foundation receipts live
+in `meta.goFoundationMergeReceipt` in
+[the task record](../.trellis/tasks/12-02-cross-app-toolchains/task.json).
+Branch removal and worktree recycling remain planned until latest-main checks
+succeed. The task is not archived. The coordinator owns Git, CI and cleanup.
+Artifacts remain on GitHub.
