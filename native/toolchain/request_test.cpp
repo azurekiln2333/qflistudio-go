@@ -222,6 +222,79 @@ void testSemanticEscapedNulTrustBoundary() {
   }
 }
 
+void testPackageNameTrustBoundary() {
+  const auto parse = [](const std::string& encoded) {
+    auto value = lease(); set(value, "packageName", encoded);
+    auto fields = identity(); set(fields, "lease", object(value));
+    return parseTrustedRequest(object(fields));
+  };
+  const auto escaped = [](std::string_view text) {
+    constexpr char hex[] = "0123456789abcdef";
+    std::string result = "\"";
+    for (unsigned char c : text) {
+      result += "\\u00";
+      result += hex[c >> 4]; result += hex[c & 15];
+    }
+    return result + '"';
+  };
+  for (const std::string& package : std::vector<std::string>{
+      "a.b", "a.B", "A.B0_", "com.Example_tool.V2", "a.class",
+      "com.azurekiln.qfli.cpp.toolchain", "com.azurekiln.qfli.dart.toolchain",
+      "com.azurekiln.qfli.go.toolchain", "com.azurekiln.qfli.java.toolchain",
+      "com.azurekiln.qfli.json.toolchain", "com.azurekiln.qfli.script.toolchain",
+      "com.azurekiln.qfli.note.toolchain", "com.azurekiln.qfli.pyflow.toolchain",
+      "com.azurekiln.qfli.rust.toolchain", "com.azurekiln.qfli.sql.toolchain",
+      "com.azurekiln.qfli.web.toolchain", "com.example.unlisted",
+      "com.azurekiln.qflistudio", "a." + std::string(199, 'a'),
+      "a." + std::string(220, 'a'), "a." + std::string(221, 'a')}) {
+    for (const auto& encoded : {quote(package), escaped(package)}) {
+      const auto trusted = parse(encoded);
+      REQUIRE(trusted.has_value());
+      REQUIRE(trusted->session().lease.packageName == package);
+    }
+  }
+  const auto equivalent = parse("\"\\u0061\\u002eb\"");
+  REQUIRE(equivalent.has_value() && equivalent->session().lease.packageName == "a.b");
+
+  for (const std::string& package : std::vector<std::string>{
+      "", "a", "ab", "android", ".a", "a.", "a..b", ".", "..",
+      "1a.b", "_a.b", "a.1b", "a._b", "a.$b", "a.b-c", "a.b+c",
+      "a/b", "a\\b", "a:b", "a.\"b", "a.%62",
+      "a." + std::string(222, 'a'), "a." + std::string(254, 'a')}) {
+    REQUIRE(!parse(quote(package)));
+    REQUIRE(!parse(escaped(package)));
+  }
+  for (const std::string& control : std::vector<std::string>{
+      " ", "\t", "\r", "\n", "\r\n", std::string(1, '\0'), "\x7f"}) {
+    for (const std::string& package : {control + "a.b", "a." + control + 'b', "a.b" + control}) {
+      REQUIRE(!parse(quote(package)));
+      REQUIRE(!parse(escaped(package)));
+    }
+  }
+  for (const std::string& package : std::vector<std::string>{
+      "\xc3\xa9.b", "a.\xe4\xb8\xad", "\xef\xbd\x81.b", "a\xef\xbc\x8e" "b",
+      "a.b\xe2\x80\xa8", "a.b\xe2\x80\xa9", "a.\xf0\x9f\x98\x80"})
+    REQUIRE(!parse(quote(package)));
+  for (const std::string& encoded : std::vector<std::string>{
+      "\"\\u00e9.b\"", "\"a.\\u4e2d\"", "\"\\uff41.b\"", "\"a\\uff0eb\"",
+      "\"a.b\\u2028\"", "\"a.b\\u2029\"", "\"a.\\ud83d\\ude00\""})
+    REQUIRE(!parse(encoded));
+
+  for (const std::string& wrong_type : std::vector<std::string>{
+      "null", "123", "true", "false", "[]", "{}"})
+    REQUIRE(!parse(wrong_type));
+  auto value = lease(); omit(value, "packageName");
+  auto fields = identity(); set(fields, "lease", object(value));
+  REQUIRE(!parseTrustedRequest(object(fields)));
+  value = lease(); value.push_back(value.front());
+  set(fields, "lease", object(value));
+  REQUIRE(!parseTrustedRequest(object(fields)));
+  auto duplicate = object(lease());
+  duplicate.insert(duplicate.size() - 1, ",\"package\\u004eame\":\"a.b\"");
+  set(fields, "lease", duplicate);
+  REQUIRE(!parseTrustedRequest(object(fields)));
+}
+
 void testUntrustedEnvelopeAndLease() {
   const auto original = identity();
   for (const std::string& field : std::vector<std::string>{"protocol", "sessionId", "lease"}) {
@@ -507,6 +580,7 @@ int main() {
   std::vector<std::pair<const char*, void (*)()>> tests = {
       {"compiled ABI pre-accept identity", testCompiledAbiTrustBoundary},
       {"semantic escaped NUL phase boundary", testSemanticEscapedNulTrustBoundary},
+      {"decoded package name syntax and trust boundary", testPackageNameTrustBoundary},
       {"two-phase correlation and semantic errors", testTwoPhaseTrustAndSemanticErrors},
       {"untrusted envelope and lease", testUntrustedEnvelopeAndLease},
       {"strict JSON, UTF-8 and bounds", testStrictJsonUnicodeAndBounds},
@@ -515,7 +589,7 @@ int main() {
       {"safe request read and ownership", testSafeRequestFileAndOwnership},
   };
   if (compiledAbi().empty()) {
-    std::cout << "SKIP 7 supported-ABI suites: compiled architecture is unsupported\n";
+    std::cout << "SKIP 8 supported-ABI suites: compiled architecture is unsupported\n";
     tests.resize(1);
   }
   std::size_t failed = 0;

@@ -52,12 +52,13 @@ class DriverTests(unittest.TestCase):
         }
         self.request_file = self.session / "request.json"
 
-    def write_request(self):
-        self.request_file.write_text(json.dumps(self.request), encoding="utf-8")
+    def write_request(self, request_text=None):
+        self.request_file.write_text(
+            json.dumps(self.request) if request_text is None else request_text, encoding="utf-8")
         self.request_file.chmod(0o600)
 
-    def launch(self, mode="echo", data=b"", *, driver=None):
-        self.write_request()
+    def launch(self, mode="echo", data=b"", *, driver=None, request_text=None):
+        self.write_request(request_text)
         return subprocess.run(
             [str(driver or self.driver), "--qfli-request", str(self.request_file)],
             input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -93,6 +94,61 @@ class DriverTests(unittest.TestCase):
         result = self.launch()
         self.assertEqual((result.returncode, result.stdout, result.stderr),
                          (2, b"", b"Invalid toolchain request.\n"))
+
+    def test_valid_package_name_is_echoed_before_owner_semantics(self):
+        for package in ("a.b", "a.B", "com.Example_tool.V2",
+                        "com.azurekiln.qfli.sql.toolchain",
+                        "a." + "a" * 220, "a." + "a" * 221):
+            for escaped in (False, True):
+                with self.subTest(package=package, escaped=escaped):
+                    self.request["lease"]["packageName"] = package
+                    request_text = json.dumps(self.request)
+                    if escaped:
+                        encoded = '"' + "".join(f"\\u{ord(c):04x}" for c in package) + '"'
+                        request_text = request_text.replace(json.dumps(package), encoded, 1)
+                    result = self.launch("exit", request_text=request_text)
+                    frames = self.frames(result)
+                    self.assertEqual([item["event"] for item in frames], ["accepted", "error"])
+                    self.assertEqual(frames[0]["lease"], self.request["lease"])
+                    self.assertEqual(frames[-1]["code"], "package_changed")
+                    self.assertEqual(result.returncode, 1)
+
+    def test_escaped_owner_package_reaches_runtime(self):
+        package = self.request["lease"]["packageName"]
+        encoded = '"' + "".join(f"\\u{ord(c):04x}" for c in package) + '"'
+        request_text = json.dumps(self.request).replace(json.dumps(package), encoded, 1)
+        result = self.launch("exit", request_text=request_text)
+        frames = self.frames(result)
+        self.assertEqual(frames[0]["lease"], self.request["lease"])
+        self.assertEqual(frames[-1]["event"], "done")
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual("".join(item["text"] for item in frames if item["event"] == "stdout"),
+                         "before-real-exit")
+
+    def test_invalid_package_name_rejects_before_frames_or_input_consumption(self):
+        payload = b"action input must remain unread"
+        for package in ("a." + "a" * 222, "a." + "a" * 254, "a.b\n"):
+            for escaped in (False, True):
+                with self.subTest(package=package, escaped=escaped):
+                    self.request["lease"]["packageName"] = package
+                    request_text = json.dumps(self.request)
+                    if escaped:
+                        encoded = '"' + "".join(f"\\u{ord(c):04x}" for c in package) + '"'
+                        request_text = request_text.replace(json.dumps(package), encoded, 1)
+                    self.write_request(request_text)
+                    read_fd, write_fd = os.pipe()
+                    with os.fdopen(read_fd, "rb", buffering=0) as action_input:
+                        with os.fdopen(write_fd, "wb", buffering=0) as writer:
+                            writer.write(payload)
+                        result = subprocess.run(
+                            [str(self.driver), "--qfli-request", str(self.request_file)],
+                            stdin=action_input, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            cwd=self.root, env={**os.environ, "QFLI_DRIVER_FIXTURE": "echo"},
+                            timeout=10)
+                        self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                         (2, b"", b"Invalid toolchain request.\n"))
+                        self.assertLessEqual(len(result.stderr), 4096)
+                        self.assertEqual(action_input.read(), payload)
 
     def test_escaped_semantic_nul_is_rejected_after_acceptance(self):
         original_entry = self.request["entry"]

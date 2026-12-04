@@ -21,14 +21,22 @@
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "READY: five assigned documents frozen on 2026-12-04 against Next revision 1 amendment 4 at bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd; design blob 9ea3fe76c25afe3e007d338c06b15d4dd84892fc; review receipt blob 27c4f89bedd1c6d46b339a46710f60f7a3716728. Amendment 3 ABI, semantic-NUL, canonical-byte and queryModes rules remain current. Only its authority receipt 2ceb001003b4185b01544242116bb7fb0d07e1e4, old CI, and source snapshot 2b4016f with pending-at-freeze receipt remain historical. Amendment 4 adopts decoded opaque ASCII fullmatch for engine, Archive.id and artifact.id only. It adds no schema, version or availability change. Go A45 is deferred while profiles are inactive, asset inventories empty and artifact events absent. Reviewed Core candidate 009fbc3c23860780f9383a4c994fa95b3334b6b8 supersedes missing-receiver-source status; it is not green. Next green implementation pin remains undelivered. Task stays in_progress and allGreen=false. Root alone owns Git and CI dispatch. No local checks/build/install/analyze/download, expanded CI ledger or OHOS research edits.",
+  "notes": "READY: five task documents adopt Next revision 1 amendment 5 at 67b384e0be946af43796852ceb920f15ee0b5c42; design blob 40c81bc0e2da3c9339ecaab8c0069627d92c637a; implementation blob cc147c9026accc8ce5632305d81b9c73c28178cc; review receipt blob 2a0be7a9317f6caf8ad8f40047a21e12ffec86a0. Amendments 3 and 4 remain current normative rules; only their authority receipts and old CI receipts are historical. Amendment 5 adopts decoded lease.packageName grammar and separate syntax, identity and correlation stages. A46 and exact-source native hosted validation remain pending. A45 remains deferred while profiles are inactive, asset inventories empty and artifact events absent. Retained Core source pin 8e031313ffc8d531c5a6b4d131f721f35da04c86 is source metadata, not an accepted green Core S3 receipt. Next green UID harness, verifier and workflow receipt remains undelivered. Task stays in_progress and allGreen=false. No schema, version or availability change. Root alone owns Git and CI dispatch. Historical source and CI records are retained.",
   "meta": {
-    "contractSha": "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd",
+    "contractSha": "67b384e0be946af43796852ceb920f15ee0b5c42",
     "contractRevision": 1,
-    "contractAmendment": 4,
-    "predecessorContractSha": "2ceb001003b4185b01544242116bb7fb0d07e1e4",
-    "contractDesignBlob": "9ea3fe76c25afe3e007d338c06b15d4dd84892fc",
-    "contractReviewReceiptBlob": "27c4f89bedd1c6d46b339a46710f60f7a3716728",
+    "contractAmendment": 5,
+    "predecessorContractSha": "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd",
+    "contractDesignBlob": "40c81bc0e2da3c9339ecaab8c0069627d92c637a",
+    "contractImplementationBlob": "cc147c9026accc8ce5632305d81b9c73c28178cc",
+    "contractReviewReceiptBlob": "2a0be7a9317f6caf8ad8f40047a21e12ffec86a0",
+    "historicalAmendment4": {
+      "contractSha": "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd",
+      "predecessorContractSha": "2ceb001003b4185b01544242116bb7fb0d07e1e4",
+      "contractDesignBlob": "9ea3fe76c25afe3e007d338c06b15d4dd84892fc",
+      "contractReviewReceiptBlob": "27c4f89bedd1c6d46b339a46710f60f7a3716728",
+      "scope": "historical authority receipt; amendment 4 opaque ASCII rules remain current"
+    },
     "documentHandoff": {
       "status": "READY",
       "frozenAt": "2026-12-04",
@@ -43,14 +51,20 @@
       "snapshotLease": "amendment 2 unchanged",
       "amendment3Status": "ABI, semantic-NUL, canonical-byte and queryModes rules remain current; authority receipt and old CI receipts remain historical",
       "amendment4": "opaque ASCII tokens only; no schema/version/availability changes",
+      "amendment5": "decoded lease.packageName fullmatch and 3..223 UTF-8 bytes; separate syntax/identity/correlation stages; no schema/version/availability changes",
       "A45": "deferred; Go profiles inactive, asset inventories empty, artifact events absent",
+      "A46": "pending; requires exact-source GitHub-hosted packageName syntax and stage vectors",
+      "packageNameSource": "implemented in native/toolchain/request.cpp, request.h, request_test.cpp and driver_test.py; independent source review reported 0 blockers; C++ driver boundary, not Yaegi runtime worker",
+      "nativeSourceValidation": "pending; no exact-source amendment 5 hosted receipt supplied",
+      "foundationMerge": "inactive Go foundation may merge after exact-head required CI succeeds; external pins and device acceptance remain full-task gates",
       "verification": "document read-back only; automated validation pending on GitHub",
       "gitExecutor": "root",
       "allGreen": false
     },
     "receiverSourceStatus": {
       "reviewedCoreCandidate": "009fbc3c23860780f9383a4c994fa95b3334b6b8",
-      "status": "supersedes missing-receiver-source status; not green implementation evidence"
+      "retainedCoreSourcePin": "8e031313ffc8d531c5a6b4d131f721f35da04c86",
+      "status": "earlier reviewed candidate superseded missing-receiver-source status and remains historical source evidence; current workflow source pin is source metadata only; accepted green Core S3 receipt not delivered"
     },
     "historicalNativeSource": {
       "sourceSha": "49d4c7bef1b9306a377dc91ed20eefcf1f62a3e1",
@@ -109,7 +123,7 @@
       "hostedReceipt": "pending at freeze; not a statement about later HEAD or CI"
     },
     "integrationPins": {
-      "coreS3": "reviewed candidate 009fbc3c supersedes missing-receiver-source status; green implementation receipt not delivered",
+      "coreS3": "retained source pin 8e031313ffc8d531c5a6b4d131f721f35da04c86; accepted green implementation receipt not delivered",
       "next": "green UID harness/verifier/workflow receipt not delivered"
     }
   }

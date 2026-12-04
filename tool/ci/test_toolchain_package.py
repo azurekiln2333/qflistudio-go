@@ -427,7 +427,7 @@ class PrepareTests(unittest.TestCase):
             self.native_artifact.resolve(), "android", self.source_sha, list(EXPECTED_PRODUCER_ABIS))
         receipt = json.loads((self.output / "source-check.json").read_text(encoding="utf-8"))
         self.assertEqual(receipt["sourceSha"], self.source_sha)
-        self.assertEqual(receipt["contractSha"], "bd9a9e5fd29ed2fbdaef3309efb719ea43fcbfcd")
+        self.assertEqual(receipt["contractSha"], "67b384e0be946af43796852ceb920f15ee0b5c42")
         self.assertEqual(receipt["workflowRunId"], self.run_id)
         self.assertEqual(receipt["workflowRunAttempt"], self.attempt)
         self.assertEqual(receipt["validatedNativeAbiSet"], sorted(EXPECTED_PRODUCER_ABIS))

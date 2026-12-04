@@ -264,6 +264,7 @@ bool longVersionCode(std::string_view text) {
 }
 
 bool packageName(std::string_view text) {
+  if (text.size() < 3 || text.size() > 223) return false;
   bool first = true;
   bool dot = false;
   for (char c : text) {
