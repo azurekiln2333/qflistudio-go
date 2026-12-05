@@ -159,6 +159,9 @@ class ArtifactContractTests(unittest.TestCase):
                        patch("builtins.print")):
             mocked.start()
             self.addCleanup(mocked.stop)
+        for name in ("QFLI_NATIVE_ARTIFACT_RUN_ID", "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT",
+                     "QFLI_NATIVE_ARTIFACT_RUN_URL"):
+            os.environ.pop(name, None)
         os.environ.pop("GITHUB_STEP_SUMMARY", None)
 
     def write(self, relative, data):
