@@ -40,6 +40,15 @@ class ElfValidationTests(unittest.TestCase):
     def symbols(self):
         return "\n".join(f"1: 0 1 FUNC GLOBAL DEFAULT 1 {name}" for name in collector.SYMBOLS)
 
+    def test_run_context_prefers_native_artifact_producer_identity(self):
+        with patch.dict(os.environ, {
+            "QFLI_NATIVE_ARTIFACT_RUN_ID": "456",
+            "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT": "3",
+            "QFLI_NATIVE_ARTIFACT_RUN_URL": "https://github.com/example/project/actions/runs/456",
+        }):
+            self.assertEqual(collector.run_context(), (
+                "456", "3", "https://github.com/example/project/actions/runs/456"))
+
     def test_accepts_android_arm64_with_all_exports_and_16k_alignment(self):
         self.elf()
         with patch.object(collector, "command", return_value=self.symbols()):

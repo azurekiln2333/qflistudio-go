@@ -668,11 +668,14 @@ def elf_load_digest(data: bytes) -> str:
 
 
 def native_consumption_record(args, manifest: dict) -> dict:
+    import collect_native
+
+    run_id, run_attempt, _ = collect_native.run_context()
     record = manifest.get("nativeRuntime")
     if (not isinstance(record, dict) or record.get("sourceSha") != manifest.get("sourceCommit")
             or record.get("platform") != args.platform
-            or record.get("runId") != os.environ.get("GITHUB_RUN_ID")
-            or record.get("runAttempt") != os.environ.get("GITHUB_RUN_ATTEMPT")):
+            or record.get("runId") != run_id
+            or record.get("runAttempt") != run_attempt):
         raise RuntimeError("Package is missing its validated same-SHA native artifact record")
     return record
 
