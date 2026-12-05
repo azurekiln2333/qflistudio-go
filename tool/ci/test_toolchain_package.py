@@ -380,6 +380,9 @@ class PrepareTests(unittest.TestCase):
         self.source_sha = "a" * 40
         self.run_id = "4815162342"
         self.attempt = "2"
+        for name in ("QFLI_NATIVE_ARTIFACT_RUN_ID", "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT",
+                     "QFLI_NATIVE_ARTIFACT_RUN_URL"):
+            os.environ.pop(name, None)
 
     def validated_native_manifest(self) -> dict:
         records = []
