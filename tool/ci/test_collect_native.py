@@ -23,6 +23,9 @@ class ElfValidationTests(unittest.TestCase):
         environment = patch.dict(os.environ, RUN_ENV)
         environment.start()
         self.addCleanup(environment.stop)
+        for name in ("QFLI_NATIVE_ARTIFACT_RUN_ID", "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT",
+                     "QFLI_NATIVE_ARTIFACT_RUN_URL"):
+            os.environ.pop(name, None)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.library = Path(self.temp.name) / "runtime.so"
