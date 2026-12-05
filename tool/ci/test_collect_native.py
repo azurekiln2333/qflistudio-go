@@ -23,6 +23,9 @@ class ElfValidationTests(unittest.TestCase):
         environment = patch.dict(os.environ, RUN_ENV)
         environment.start()
         self.addCleanup(environment.stop)
+        for name in ("QFLI_NATIVE_ARTIFACT_RUN_ID", "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT",
+                     "QFLI_NATIVE_ARTIFACT_RUN_URL"):
+            os.environ.pop(name, None)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.library = Path(self.temp.name) / "runtime.so"
@@ -39,6 +42,15 @@ class ElfValidationTests(unittest.TestCase):
 
     def symbols(self):
         return "\n".join(f"1: 0 1 FUNC GLOBAL DEFAULT 1 {name}" for name in collector.SYMBOLS)
+
+    def test_run_context_prefers_native_artifact_producer_identity(self):
+        with patch.dict(os.environ, {
+            "QFLI_NATIVE_ARTIFACT_RUN_ID": "456",
+            "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT": "3",
+            "QFLI_NATIVE_ARTIFACT_RUN_URL": "https://github.com/example/project/actions/runs/456",
+        }):
+            self.assertEqual(collector.run_context(), (
+                "456", "3", "https://github.com/example/project/actions/runs/456"))
 
     def test_accepts_android_arm64_with_all_exports_and_16k_alignment(self):
         self.elf()
@@ -150,6 +162,9 @@ class ArtifactContractTests(unittest.TestCase):
                        patch("builtins.print")):
             mocked.start()
             self.addCleanup(mocked.stop)
+        for name in ("QFLI_NATIVE_ARTIFACT_RUN_ID", "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT",
+                     "QFLI_NATIVE_ARTIFACT_RUN_URL"):
+            os.environ.pop(name, None)
         os.environ.pop("GITHUB_STEP_SUMMARY", None)
 
     def write(self, relative, data):

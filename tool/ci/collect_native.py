@@ -148,13 +148,18 @@ def expected_artifact_paths(platform: str, abis: list[str]) -> set[str]:
 
 
 def run_context() -> tuple[str, str, str]:
-    run_id, attempt = os.getenv("GITHUB_RUN_ID", ""), os.getenv("GITHUB_RUN_ATTEMPT", "")
+    run_id = os.getenv("QFLI_NATIVE_ARTIFACT_RUN_ID") or os.getenv("GITHUB_RUN_ID", "")
+    attempt = os.getenv("QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT") or os.getenv("GITHUB_RUN_ATTEMPT", "")
     server, repository = os.getenv("GITHUB_SERVER_URL", ""), os.getenv("GITHUB_REPOSITORY", "")
+    run_url = os.getenv("QFLI_NATIVE_ARTIFACT_RUN_URL") or ""
     if (not re.fullmatch(r"[1-9][0-9]*", run_id) or not re.fullmatch(r"[1-9][0-9]*", attempt)
             or not server.startswith("https://")
             or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)):
         raise ValueError("Native artifacts require the current GitHub run identity")
-    return run_id, attempt, f"{server.rstrip('/')}/{repository}/actions/runs/{run_id}"
+    expected_url = f"{server.rstrip('/')}/{repository}/actions/runs/{run_id}"
+    if run_url and run_url != expected_url:
+        raise ValueError("Native artifact run URL does not match its run identity")
+    return run_id, attempt, run_url or expected_url
 
 
 def validate_runtime_binaries(root: Path, platform: str, abis: list[str]) -> None:

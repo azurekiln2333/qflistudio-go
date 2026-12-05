@@ -231,7 +231,9 @@ class ApplicationPackageTests(unittest.TestCase):
         for name in ("GITHUB_ACTIONS", "GITHUB_ENV", "GITHUB_PATH", "GITHUB_STEP_SUMMARY",
                      "QFLI_GO_EXECUTABLE", "QFLI_GO_CC", "CGO_LDFLAGS", "MSYS2_LOCATION",
                      "QFLI_PLATFORM", "QFLI_ARCH", "QFLI_FLUTTER_ROOT",
-                     "QFLI_GO_RUNTIME_ARTIFACT", "QFLI_NATIVE_ARTIFACT_DIR"):
+                     "QFLI_GO_RUNTIME_ARTIFACT", "QFLI_NATIVE_ARTIFACT_DIR",
+                     "QFLI_NATIVE_ARTIFACT_RUN_ID", "QFLI_NATIVE_ARTIFACT_RUN_ATTEMPT",
+                     "QFLI_NATIVE_ARTIFACT_RUN_URL"):
             os.environ.pop(name, None)
         os.environ.update(GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2")
 

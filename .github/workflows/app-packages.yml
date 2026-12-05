@@ -52,6 +52,10 @@ jobs:
   native:
     name: Source-matched native dependencies
     uses: ./.github/workflows/native-runtime.yml
+    with:
+      artifact_run_id: ${{ github.run_id }}
+      artifact_run_attempt: ${{ github.run_attempt }}
+      artifact_run_url: ${{ format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
     permissions:
       contents: read
 
@@ -116,7 +120,7 @@ jobs:
         if: matrix.platform == 'android' || matrix.platform == 'ohos' || matrix.platform == 'windows' || matrix.platform == 'linux'
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
-          name: native-${{ matrix.platform }}-${{ github.sha }}
+          name: native-${{ matrix.platform }}-${{ github.sha }}-${{ needs.native.outputs.run_id }}-${{ needs.native.outputs.run_attempt }}
           path: qfli_go/build/native-artifacts/${{ matrix.platform }}
 
       - name: Start the evidence directory
@@ -278,7 +282,7 @@ jobs:
       - name: Download the current-run Android runtime
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
-          name: native-android-${{ github.sha }}
+          name: native-android-${{ github.sha }}-${{ needs.native.outputs.run_id }}-${{ needs.native.outputs.run_attempt }}
           path: ${{ runner.temp }}/toolchain-source/native-android
 
       - name: Build both Android PIE drivers

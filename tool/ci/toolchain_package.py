@@ -245,8 +245,7 @@ def prepare(args: argparse.Namespace) -> None:
     checked_manifest = toolchain_build.check_manifest_bytes(staged_manifest, capability_bytes)
     require(checked_manifest == manifest, "Staged manifest differs from its source projection.")
 
-    run_id = os.environ.get("GITHUB_RUN_ID", "")
-    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    run_id, attempt, _ = collect_native.run_context()
     require(re.fullmatch(r"[1-9][0-9]*", run_id) and re.fullmatch(r"[1-9][0-9]*", attempt),
             "Current GitHub run ID and attempt are required.")
     source_check = {
@@ -465,8 +464,9 @@ def inspect_apk(args: argparse.Namespace) -> None:
     require(source_check.get("sourceSha") == collect_native.source_sha()
             and source_check.get("sourceSha") == os.environ.get("GITHUB_SHA"),
             "Source checkout changed after native validation.")
-    require(source_check.get("workflowRunId") == os.environ.get("GITHUB_RUN_ID")
-            and source_check.get("workflowRunAttempt") == os.environ.get("GITHUB_RUN_ATTEMPT"),
+    run_id, attempt, _ = collect_native.run_context()
+    require(source_check.get("workflowRunId") == run_id
+            and source_check.get("workflowRunAttempt") == attempt,
             "Source-check receipt belongs to another workflow run or attempt.")
 
     stage = output / "staging"
